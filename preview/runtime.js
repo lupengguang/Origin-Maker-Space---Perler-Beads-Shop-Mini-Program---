@@ -165,6 +165,7 @@
         this.stack.push(page);
       }
       this.pageStyle.textContent = page.__source.wxss || '';
+      this.__fresh = true;
       this.render();
       if (!page.__loaded) { page.__loaded = true; this.lifecycle(page, 'onLoad', page.__query); }
       this.lifecycle(page, 'onShow');
@@ -186,6 +187,7 @@
       for (let i = 0; i < count && this.stack.length > 1; i++) this.lifecycle(this.stack.pop(), 'onUnload');
       const page = this.current();
       this.pageStyle.textContent = page.__source.wxss || '';
+      this.__fresh = true;
       this.render();
       this.lifecycle(page, 'onShow');
       this.scheduleRender();
@@ -216,7 +218,8 @@
       const focused = active && this.mount.contains(active) ? { key: active.dataset.mpFocusKey, start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection } : null;
       try {
         const tree = this.renderChildren(page.__template, page.data, page, 'root');
-        this.mount.replaceChildren(tree);
+        if (this.__fresh) { this.mount.replaceChildren(tree); this.__fresh = false; }
+        else this.patchChildren(this.mount, tree);
         if (focused && focused.key) {
           const input = Array.from(this.mount.querySelectorAll('[data-mp-focus-key]')).find(node => node.dataset.mpFocusKey === focused.key);
           if (input) {
@@ -235,6 +238,39 @@
         box.textContent = '此页面暂时无法预览：' + error.message;
         this.mount.replaceChildren(box);
       }
+    }
+
+    patchChildren(container, source) {
+      const oldNodes = Array.from(container.childNodes);
+      const newNodes = Array.from(source.childNodes);
+      newNodes.forEach((node, index) => {
+        const previous = oldNodes[index];
+        if (previous) this.patchNode(previous, node);
+        else container.append(node);
+      });
+      for (let index = newNodes.length; index < oldNodes.length; index++) oldNodes[index].remove();
+    }
+
+    patchNode(previous, next) {
+      if (next.nodeType === 3) {
+        if (previous.nodeType !== 3) previous.replaceWith(next);
+        else if (previous.nodeValue !== next.nodeValue) previous.nodeValue = next.nodeValue;
+        return;
+      }
+      if (previous.nodeType !== 1 || previous.tagName !== next.tagName) { previous.replaceWith(next); return; }
+      Array.from(previous.attributes).forEach(attribute => { if (!next.hasAttribute(attribute.name)) previous.removeAttribute(attribute.name); });
+      Array.from(next.attributes).forEach(attribute => { if (previous.getAttribute(attribute.name) !== attribute.value) previous.setAttribute(attribute.name, attribute.value); });
+      if ('disabled' in previous && previous.disabled !== next.disabled) previous.disabled = next.disabled;
+      if (['INPUT', 'TEXTAREA'].includes(previous.tagName) && previous.value !== next.value) previous.value = next.value;
+      previous.__miniDataset = next.__miniDataset;
+      const scrollTarget = next.getAttribute('scroll-into-view');
+      if (scrollTarget && previous.getAttribute('scroll-into-view') !== scrollTarget) {
+        setTimeout(() => {
+          const targetNode = previous.querySelector('#' + (window.CSS && CSS.escape ? CSS.escape(scrollTarget) : scrollTarget));
+          if (targetNode) previous.scrollTo({ left: Math.max(0, targetNode.offsetLeft - 12), behavior: 'smooth' });
+        }, 30);
+      }
+      this.patchChildren(previous, next);
     }
 
     renderChildren(children, scope, page, path) {
@@ -318,7 +354,7 @@
           const fn = page[handler];
           if (typeof fn !== 'function') return this.report(new Error('Missing page handler: ' + handler));
           const target = event.target.closest && event.target.closest('[data-field]') || event.target;
-          const wxEvent = { type: kind, currentTarget: { dataset }, target: { dataset: target.__miniDataset || {} }, detail: detail || {}, timeStamp: event.timeStamp };
+          const wxEvent = { type: kind, currentTarget: { dataset: element.__miniDataset || dataset }, target: { dataset: target.__miniDataset || {} }, detail: detail || {}, timeStamp: event.timeStamp };
           try { const result = fn.call(page, wxEvent); if (result && typeof result.catch === 'function') result.catch(error => this.report(error)); }
           catch (error) { this.report(error); }
         });
@@ -333,7 +369,8 @@
         const startTime = Math.max(0, Number(value(attrs['hover-start-time'] || '0', scope)) || 0);
         const stayTime = Math.max(0, Number(value(attrs['hover-stay-time'] || '70', scope)) || 0);
         let hoverTimer = 0;
-        element.addEventListener('pointerdown', () => {
+        element.addEventListener('pointerdown', event => {
+          try { element.setPointerCapture(event.pointerId); } catch (_) {}
           clearTimeout(hoverTimer);
           hoverTimer = setTimeout(() => element.classList.add(...hoverClasses), startTime);
         });
@@ -361,6 +398,8 @@
       let moved = false;
       let startX = 0;
       let startLeft = 0;
+      let suppressClick = false;
+      let suppressTimer = 0;
       element.addEventListener('pointerdown', event => {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         dragging = true;
@@ -372,14 +411,22 @@
       element.addEventListener('pointermove', event => {
         if (!dragging) return;
         const delta = event.clientX - startX;
-        if (Math.abs(delta) > 4) moved = true;
+        if (Math.abs(delta) > 8) moved = true;
         if (moved) { element.scrollLeft = startLeft - delta; event.preventDefault(); }
       });
-      const release = () => { dragging = false; element.classList.remove('is-dragging'); };
+      const release = () => {
+        if (!dragging) return;
+        dragging = false;
+        element.classList.remove('is-dragging');
+        if (!moved) return;
+        suppressClick = true;
+        clearTimeout(suppressTimer);
+        suppressTimer = setTimeout(() => { suppressClick = false; }, 320);
+      };
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => element.addEventListener(type, release));
       element.addEventListener('click', event => {
-        if (!moved) return;
-        moved = false;
+        if (!suppressClick) return;
+        suppressClick = false;
         event.stopPropagation();
         event.preventDefault();
       }, true);
