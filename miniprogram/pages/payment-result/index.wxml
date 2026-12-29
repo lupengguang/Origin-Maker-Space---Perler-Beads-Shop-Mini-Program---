@@ -1,0 +1,21 @@
+<view class="page result-page">
+  <view class="result-hero">
+    <view class="result-mark"><text>✓</text></view>
+    <view class="result-title">预约成功</view>
+    <view class="result-copy">{{isDemo ? '演示支付已完成，本机记录为「已付款」，没有真实扣款。' : '支付已完成，期待与你在门店见面。'}}</view>
+    <view class="result-amount"><text class="result-symbol">¥</text>{{amountText}}</view>
+  </view>
+  <view wx:if="{{loading}}" class="loading">正在读取订单…</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{ready}}" class="card result-card">
+    <view class="pay-line"><text class="pay-label">订单编号</text><text class="pay-value link" bindtap="copyId">{{orderId}}</text></view>
+    <view class="pay-line"><text class="pay-label">预约项目</text><text class="pay-value">{{title}}</text></view>
+    <view class="pay-line"><text class="pay-label">到店时间</text><text class="pay-value">{{dateText}}</text></view>
+    <view class="pay-line"><text class="pay-label">联系人</text><text class="pay-value">{{contactText}}</text></view>
+  </view>
+  <view wx:if="{{ready}}" class="result-actions">
+    <button class="primary" bindtap="viewOrder">查看订单</button>
+    <button class="secondary" bindtap="backHome">回到首页</button>
+  </view>
+  <view class="result-note">{{isDemo ? '演示环境：这笔订单只保存在本机，可以随时重置演示。' : '需要改期或取消，请提前联系门店。'}}</view>
+</view>

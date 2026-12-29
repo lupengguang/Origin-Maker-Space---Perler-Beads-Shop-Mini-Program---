@@ -18,25 +18,9 @@ Page({
     } catch (error) { this.setData({ error: message(error) }); }
     finally { this.setData({ loading: false }); }
   },
-  async pay() {
-    if (this.data.busy) return;
-    this.setData({ busy: true, error: '' });
-    try {
-      const result = await api.call('getPayment', { id: this._id });
-      if (!result.enabled || !result.payment) {
-        await new Promise(resolve => wx.showModal({ title: api.isDemo ? '演示不会收款' : '暂不可在线付款', content: result.reason || '支付尚未开通，请等待门店通知。订单不会被标为已付款。', showCancel: false, complete: resolve })); return;
-      }
-      const payment = result.payment;
-      if (!payment.timeStamp || !payment.nonceStr || !payment.package || !payment.paySign) throw new Error('支付参数不完整，请联系门店');
-      await new Promise((resolve, reject) => wx.requestPayment({ timeStamp: String(payment.timeStamp), nonceStr: payment.nonceStr, package: payment.package, signType: payment.signType || 'RSA', paySign: payment.paySign, success: resolve, fail: reject }));
-      // 客户端返回只触发刷新。是否已付款由云端支付通知 / 查询结果决定。
-      await this.load();
-      if (this.data.order && ['pending_payment', 'quoted'].includes(this.data.order.status)) wx.showModal({ title: '付款结果确认中', content: '支付结果由微信与门店服务核实，请稍后刷新订单。请勿重复付款。', showCancel: false });
-    } catch (error) {
-      if (String(error.errMsg || '').includes('cancel')) wx.showToast({ title: '已取消支付，可稍后重试', icon: 'none' });
-      await this.load();
-      if (!String(error.errMsg || '').includes('cancel')) this.setData({ error: message(error) + '。如已扣款，请稍后刷新订单。' });
-    } finally { this.setData({ busy: false }); }
+  pay() {
+    if (this.data.busy || !this._id) return;
+    wx.navigateTo({ url: '/pages/payment/index?id=' + encodeURIComponent(this._id) });
   },
   cancel() {
     if (this.data.busy) return;

@@ -34,7 +34,8 @@
   window.__onMiniRoute = function (info) {
     const route = info.route || '';
     const key = route.includes('/inquiry/') ? (info.query && info.query.type === 'group' ? 'group' : 'print')
-      : route.includes('/order-detail/') ? 'detail' : Object.keys(routeMap).find(k => routeMap[k][0] === route) || 'home';
+      : route.includes('/payment') ? 'orders' : route.includes('/order-detail/') ? 'detail'
+        : Object.keys(routeMap).find(k => routeMap[k][0] === route) || 'home';
     document.querySelectorAll('[data-route]').forEach(node => {
       const selected = node.dataset.route === key;
       node.classList.toggle(node.closest('.phone-tabs') ? 'selected' : 'active', selected);

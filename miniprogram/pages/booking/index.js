@@ -75,7 +75,7 @@ Page({
     const key = JSON.stringify(payload); if (key !== this._requestKey) { this._requestKey = key; this._requestId = requestId('booking'); }
     payload.requestId = this._requestId;
     this.setData({ submitting: true, error: '' });
-    try { const { order } = await api.call('createBooking', payload); this._requestId = ''; this._requestKey = ''; this.setData({ accepted: false, slotId: '' }); wx.navigateTo({ url: '/pages/order-detail/index?id=' + encodeURIComponent(order.id) }); }
+    try { const { order } = await api.call('createBooking', payload); this._requestId = ''; this._requestKey = ''; this.setData({ accepted: false, slotId: '' }); wx.navigateTo({ url: '/pages/payment/index?id=' + encodeURIComponent(order.id) }); }
     catch (error) { this.setData({ error: message(error) }); }
     finally { this.setData({ submitting: false }); }
   }

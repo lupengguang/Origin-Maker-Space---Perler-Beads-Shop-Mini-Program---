@@ -1,0 +1,29 @@
+<view class="page with-footer">
+  <view wx:if="{{isDemo}}" class="demo-strip"><view class="demo-dot"></view><text>演示支付 · 不会真实扣款，点击「模拟支付」只在本机标记为已付款</text></view>
+  <view class="pay-hero">
+    <view class="pay-eyebrow">CONFIRM YOUR SEAT</view>
+    <view class="pay-amount"><text class="pay-symbol">¥</text>{{amountText}}</view>
+    <view wx:if="{{paid}}" class="pay-state done">已完成支付</view>
+    <view wx:elif="{{expired}}" class="pay-state expired">付款时间已过</view>
+    <view wx:else class="pay-state"><view class="timer-dot"></view><text>请在 {{remaining}} 内完成支付</text></view>
+  </view>
+  <view wx:if="{{loading}}" class="loading">正在核对订单…</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{ready}}" class="card pay-card">
+    <view class="pay-title">{{title}}</view>
+    <view wx:for="{{detail}}" wx:key="label" class="pay-line"><text class="pay-label">{{item.label}}</text><text class="pay-value">{{item.value}}</text></view>
+    <view class="divider"></view>
+    <view class="pay-method">
+      <view class="method-icon">微</view>
+      <view class="grow"><view class="method-name">微信支付</view><view class="tiny muted">{{isDemo ? '演示通道 · 不会扣款' : '由微信支付安全完成'}}</view></view>
+      <view class="method-tag">{{isDemo ? '演示' : '在线'}}</view>
+    </view>
+  </view>
+  <view wx:if="{{paid}}" class="notice teal top-space">这笔订单已完成支付，可以到店体验。</view>
+  <view wx:if="{{expired && !paid}}" class="notice coral top-space">付款时间已过，座位已释放，请重新选择时间预约。</view>
+  <view wx:if="{{ready && !paid}}" class="pay-tips">付款成功后座位保留；需要改期或取消，请提前联系门店。</view>
+  <view class="sticky-footer">
+    <view class="grow"><view class="small muted">{{paid ? '已付款' : isDemo ? '演示应付' : '应付金额'}}</view><view class="money"><text class="unit">¥</text>{{amountText}}</view></view>
+    <button class="primary pay-button" disabled="{{paying || loading || (!paid && expired)}}" loading="{{paying}}" bindtap="pay">{{paid ? '查看订单' : isDemo ? '模拟支付' : '立即支付'}}</button>
+  </view>
+</view>

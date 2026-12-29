@@ -124,6 +124,17 @@ function demo(action, payload) {
     if (!block) fail('NOT_FOUND', '未找到此占位记录');
     block.status = 'released'; block.releasedAt = new Date().toISOString(); save(data); return { block: clone(block) };
   }
+  if (action === 'simulatePayment') {
+    const order = findOrder(data, payload.id);
+    if (order.status === 'paid') return { order: clone(order) };
+    if (order.type !== 'booking') fail('INVALID_TYPE', '仅体验预约支持在线支付');
+    if (order.status !== 'pending_payment') fail('CANNOT_PAY', '这笔订单当前不可支付');
+    if (order.expiresAt && new Date(order.expiresAt).getTime() <= Date.now()) { order.status = 'expired'; save(data); fail('ORDER_EXPIRED', '付款时间已过，请重新预约'); }
+    if (!(order.amountCents > 0)) fail('INVALID_AMOUNT', '订单金额待门店确认，暂不能支付');
+    const now = new Date().toISOString();
+    order.status = 'paid'; order.paidCents = order.amountCents; order.paidAt = now; order.simulatedPayment = true; order.updatedAt = now;
+    save(data); return { order: clone(order) };
+  }
   if (action === 'adminRecordRefund') {
     const order = findOrder(data, payload.id);
     if (!['refund_requested', 'payment_exception'].includes(order.status) || !(order.paidCents > 0)) fail('INVALID_REFUND', '仅可为确有已付款记录的退款请求登记；演示不能伪造付款');
