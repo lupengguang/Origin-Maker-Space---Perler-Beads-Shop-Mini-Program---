@@ -2,9 +2,12 @@
 
 const http = require('node:http');
 const fs = require('node:fs/promises');
+const syncFs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
+const { spawn, execFileSync } = require('node:child_process');
 const { createShopService } = require('../cloudfunctions/shop/service');
 const D = require('../cloudfunctions/shop/domain');
 const { COLLECTIONS: C } = require('../cloudfunctions/shop/adapters');
@@ -19,6 +22,27 @@ const CUSTOMER_ACTIONS = new Set(['bootstrap', 'createInquiry', 'createBooking',
 const READ_ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'equipmentDay']);
 const AUDIT_COLLECTION = 'shop_management_audit';
 function error(code, message, status = 400) { const value = new Error(message); value.code = code; value.status = status; return value; }
+// 打包成独立可执行文件后，程序目录只读，数据需要放到可写位置；开发时仍读写 management/data。
+function isPackaged() {
+  if (process.pkg) return true;
+  try { return require('node:sea').isSea() === true; } catch (_) { return false; }
+}
+function defaultDataFile() {
+  if (!isPackaged()) return path.join(__dirname, 'data/store.json');
+  const candidates = [
+    path.join(path.dirname(process.execPath), 'data'),
+    path.join(process.env.LOCALAPPDATA || process.env.APPDATA || os.tmpdir(), '原点创客空间门店后台', 'data')
+  ];
+  for (const directory of candidates) {
+    try {
+      syncFs.mkdirSync(directory, { recursive: true });
+      const probe = path.join(directory, '.write-test');
+      syncFs.writeFileSync(probe, ''); syncFs.unlinkSync(probe);
+      return path.join(directory, 'store.json');
+    } catch (_) { /* 无写权限时换下一个位置 */ }
+  }
+  throw error('DATA_DIR_UNAVAILABLE', '找不到可写的数据目录，请把程序放到有写权限的位置再试', 500);
+}
 function publicUser(user) { return user ? { name: user.name, role: user.role } : null; }
 function userId(user) { return 'management_' + crypto.createHash('sha256').update(user.username).digest('hex').slice(0, 40); }
 function parseHash(value) {
@@ -102,7 +126,7 @@ async function createManagementServer(options = {}) {
     throw error('HTTPS_CONFIG_REQUIRED', '真实云模式必须配置 HTTPS 的 MANAGEMENT_ORIGIN，并启用 Secure 会话 Cookie', 500);
   }
   const secureCookie = options.secureCookie === undefined ? mode === 'cloud' || env.MANAGEMENT_COOKIE_SECURE === 'true' : options.secureCookie;
-  const adapter = options.adapter || await createStore({ mode, env, dataFile: options.dataFile || env.MANAGEMENT_DATA_FILE || path.join(__dirname, 'data/store.json'), cloudSdk: options.cloudSdk, now: new Date(now()) });
+  const adapter = options.adapter || await createStore({ mode, env, dataFile: options.dataFile || env.MANAGEMENT_DATA_FILE || defaultDataFile(), cloudSdk: options.cloudSdk, now: new Date(now()) });
   const service = createShopService({ adapter, adminOpenids: [...users, ...demoUsers].map(userId), now: () => new Date(now()) });
   const equipment = options.equipmentHandler || createEquipmentService(adapter, now);
   const sessions = new Map();
@@ -148,6 +172,76 @@ async function createManagementServer(options = {}) {
     if (!configuredOrigin) { allowed.add('http://localhost:' + server.address().port); allowed.add('http://127.0.0.1:' + server.address().port); }
     if (!allowed.has(request.headers.origin) || request.headers['sec-fetch-site'] && request.headers['sec-fetch-site'] !== 'same-origin') throw error('CROSS_SITE_FORBIDDEN', '拒绝跨站写入，请从后台页面操作', 403);
   }
+  // 预览端（本机 5173）联调入口：仅 demo 模式开放，只接受白名单来源。
+  const PREVIEW_ORIGINS = new Set(['http://127.0.0.1:5173', 'http://localhost:5173']);
+  const PREVIEW_OWNER = 'preview_demo_customer';
+  const liveClients = new Set();
+  function previewOrigin(request) { return PREVIEW_ORIGINS.has(request.headers.origin) ? request.headers.origin : ''; }
+  function allowPreview(response, request) {
+    const source = previewOrigin(request);
+    if (!source) return;
+    response.setHeader('Access-Control-Allow-Origin', source);
+    response.setHeader('Vary', 'Origin');
+  }
+  function requirePreview(request) {
+    if (mode !== 'demo') throw error('NOT_FOUND', '页面或接口不存在', 404);
+    if (!previewOrigin(request)) throw error('CROSS_SITE_FORBIDDEN', '预览来源未获允许', 403);
+  }
+  function broadcast(event, data) {
+    const payload = 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
+    for (const client of liveClients) { try { client.write(payload); } catch (_) { liveClients.delete(client); } }
+  }
+  function previewOrder(order) { return D.publicOrder(order, new Date(now())); }
+  async function createPreviewOrder(input) {
+    const contact = input.contact && typeof input.contact === 'object' ? input.contact : {};
+    const name = typeof contact.name === 'string' ? contact.name.trim() : '';
+    const phone = typeof contact.phone === 'string' ? contact.phone : '';
+    if (!name || name.length > 30) throw error('INVALID_CONTACT', '请填写联系人称呼', 400);
+    if (!/^1\d{10}$/.test(phone)) throw error('INVALID_CONTACT', '请填写正确的 11 位手机号', 400);
+    if (input.acceptedTerms !== true) throw error('TERMS_REQUIRED', '请先阅读并同意预约须知', 400);
+    const date = D.dateString(input.date), slotId = D.text(input.slotId, '预约场次', 1, 40);
+    const people = D.integer(input.people === undefined ? 1 : input.people, '人数', 1, 8);
+    const productId = typeof input.productId === 'string' ? input.productId.slice(0, 40) : '';
+    const productName = typeof input.productName === 'string' ? input.productName.slice(0, 60) : '';
+    const unit = Number.isSafeInteger(input.unitPriceCents) && input.unitPriceCents > 0 ? input.unitPriceCents : null;
+    const created = await service.dispatch({ action: 'createBooking', payload: { serviceId: 'bead', date, slotId, people, contact: { name, phone }, acceptedTerms: true, requestId: 'preview-' + crypto.randomUUID() } }, { openid: PREVIEW_OWNER });
+    if (!created.ok) throw error(created.error && created.error.code || 'BOOKING_FAILED', created.error && created.error.message || '预约未完成', 400);
+    const stored = await adapter.get(C.orders, created.data.order.id);
+    const amountCents = unit === null ? stored.amountCents : unit * people;
+    const timestamp = new Date(now()).toISOString();
+    const order = Object.assign({}, stored, {
+      ownerOpenid: PREVIEW_OWNER, source: 'preview', productId, productName,
+      serviceName: productName || stored.serviceName, amountCents,
+      status: amountCents ? 'pending_payment' : 'submitted', paidCents: 0,
+      expiresAt: new Date(now() + 15 * 60000).toISOString(), updatedAt: timestamp
+    });
+    await adapter.set(C.orders, order.id, order);
+    broadcast('orders', { action: 'created', id: order.id, status: order.status });
+    return previewOrder(order);
+  }
+  async function payPreviewOrder(id) {
+    const order = await adapter.get(C.orders, D.text(id, '订单号', 1, 80));
+    if (!order || order.ownerOpenid !== PREVIEW_OWNER) throw error('ORDER_NOT_FOUND', '未找到这笔订单', 404);
+    if (order.status === 'paid') return previewOrder(order);
+    if (order.status !== 'pending_payment') throw error('CANNOT_PAY', '这笔订单当前不可支付', 400);
+    if (order.expiresAt && new Date(order.expiresAt).getTime() <= now()) throw error('ORDER_EXPIRED', '付款时间已过，请重新预约', 400);
+    const timestamp = new Date(now()).toISOString();
+    const next = Object.assign({}, order, { status: 'paid', paidCents: order.amountCents || 0, paidAt: timestamp, paymentSimulation: true, updatedAt: timestamp });
+    await adapter.set(C.orders, next.id, next);
+    broadcast('orders', { action: 'paid', id: next.id, status: 'paid' });
+    return previewOrder(next);
+  }
+  async function cancelPreviewOrder(id) {
+    const order = await adapter.get(C.orders, D.text(id, '订单号', 1, 80));
+    if (!order || order.ownerOpenid !== PREVIEW_OWNER) throw error('ORDER_NOT_FOUND', '未找到这笔订单', 404);
+    if (order.status === 'cancelled') return previewOrder(order);
+    if (!['pending_payment', 'submitted'].includes(order.status)) throw error('CANNOT_CANCEL', '这笔订单请联系店员处理', 400);
+    const timestamp = new Date(now()).toISOString();
+    const next = Object.assign({}, order, { status: 'cancelled', updatedAt: timestamp });
+    await adapter.set(C.orders, next.id, next);
+    broadcast('orders', { action: 'cancelled', id: next.id, status: 'cancelled' });
+    return previewOrder(next);
+  }
   async function guest(request, response, create) {
     const token = cookies(request)[GUEST_COOKIE];
     if (typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token)) {
@@ -178,6 +272,39 @@ async function createManagementServer(options = {}) {
     try {
       checkHost(request);
       const url = new URL(request.url, origin), pathname = url.pathname;
+      if (pathname.startsWith('/api/preview')) allowPreview(response, request);
+      if (request.method === 'OPTIONS' && pathname.startsWith('/api/preview')) {
+        requirePreview(request);
+        response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        response.setHeader('Access-Control-Allow-Headers', 'content-type');
+        response.setHeader('Access-Control-Max-Age', '600');
+        response.statusCode = 204;
+        return response.end();
+      }
+      if (request.method === 'GET' && pathname === '/api/stream') {
+        if (!session(request)) throw error('LOGIN_REQUIRED', '请先登录门店后台', 401);
+        response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+        response.write('event: hello\ndata: {"ok":true}\n\n');
+        liveClients.add(response);
+        const heartbeat = setInterval(() => { try { response.write(': ping\n\n'); } catch (_) {} }, 25000);
+        request.on('close', () => { clearInterval(heartbeat); liveClients.delete(response); });
+        return;
+      }
+      if (request.method === 'GET' && pathname === '/api/preview/ping') {
+        requirePreview(request);
+        return send(response, 200, { ok: true, mode });
+      }
+      if (request.method === 'GET' && pathname === '/api/preview/orders') {
+        requirePreview(request);
+        const orders = await adapter.listOrders(PREVIEW_OWNER, 100);
+        return send(response, 200, { ok: true, orders: orders.map(previewOrder) });
+      }
+      if (request.method === 'GET' && pathname === '/api/preview/order') {
+        requirePreview(request);
+        const order = await adapter.get(C.orders, D.text(url.searchParams.get('id') || '', '订单号', 1, 80));
+        if (!order || order.ownerOpenid !== PREVIEW_OWNER) throw error('ORDER_NOT_FOUND', '未找到这笔订单', 404);
+        return send(response, 200, { ok: true, order: previewOrder(order) });
+      }
       if (request.method === 'GET' && pathname === '/api/session') return send(response, 200, { user: publicUser(session(request)?.user), mode });
       if (request.method === 'GET' && Object.prototype.hasOwnProperty.call(assets, pathname)) {
         const [file, type] = assets[pathname];
@@ -185,9 +312,17 @@ async function createManagementServer(options = {}) {
         if (pathname === '/customer') await guest(request, response, true);
         response.statusCode = 200; response.setHeader('Content-Type', type); return response.end(body);
       }
-      if (request.method !== 'POST' || !['/api/login', '/api/demo-login', '/api/logout', '/api/action', '/api/customer'].includes(pathname)) throw error('NOT_FOUND', '页面或接口不存在', 404);
+      if (request.method !== 'POST' || !['/api/login', '/api/demo-login', '/api/logout', '/api/action', '/api/customer', '/api/preview/order', '/api/preview/pay', '/api/preview/cancel'].includes(pathname)) throw error('NOT_FOUND', '页面或接口不存在', 404);
       if (pathname === '/api/customer' && mode !== 'demo') throw error('NOT_FOUND', '页面或接口不存在', 404);
       if (pathname === '/api/demo-login' && mode !== 'demo') throw error('NOT_FOUND', '页面或接口不存在', 404);
+      if (pathname.startsWith('/api/preview/')) {
+        requirePreview(request);
+        actionLimit('preview:' + (request.socket.remoteAddress || 'unknown'));
+        const previewInput = await readJson(request);
+        if (pathname === '/api/preview/order') return send(response, 200, { ok: true, order: await createPreviewOrder(previewInput) });
+        if (pathname === '/api/preview/pay') return send(response, 200, { ok: true, order: await payPreviewOrder(previewInput.id) });
+        return send(response, 200, { ok: true, order: await cancelPreviewOrder(previewInput.id) });
+      }
       checkWriteOrigin(request);
       const input = await readJson(request);
       const ip = request.socket.remoteAddress || 'unknown';
@@ -244,6 +379,7 @@ async function createManagementServer(options = {}) {
     } catch (failure) {
       if (response.writableEnded) return;
       const known = failure.status || failure instanceof D.DomainError;
+      if (!known) console.error('[management]', failure);
       return send(response, failure.status || (failure instanceof D.DomainError ? 400 : 500), { ok: false, error: {
         code: known ? failure.code : 'INTERNAL_ERROR', message: known ? failure.message : '后台服务暂时不可用，请查看服务端日志' } });
     }
@@ -266,6 +402,12 @@ async function createManagementServer(options = {}) {
     }
   };
 }
+function openBrowser(url) {
+  const [command, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try { spawn(command, args, { stdio: 'ignore', detached: true }).unref(); }
+  catch (_) { /* 打不开浏览器时，用户可手动访问终端里的地址 */ }
+}
 async function main() {
   if (process.argv.includes('--hash-password')) {
     // Read locally from stdin, never command-line arguments or the chat. Only the salted hash is printed.
@@ -274,11 +416,35 @@ async function main() {
     const password = Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '');
     process.stdout.write(await hashPassword(password) + '\n'); return;
   }
-  const app = await createManagementServer();
+  const packaged = isPackaged(), autoOpen = packaged && !process.argv.includes('--no-open');
+  if (packaged) {
+    if (process.platform === 'win32') { try { execFileSync('cmd', ['/c', 'chcp 65001'], { stdio: 'ignore' }); } catch (_) { /* 仅影响终端中文显示 */ } }
+    process.stdout.write('原点创客空间 · 门店后台（独立版）\n关闭这个窗口就停止服务。\n\n');
+  }
   const port = process.env.MANAGEMENT_PORT ? Number(process.env.MANAGEMENT_PORT) : 4318;
-  const address = await app.listen(port);
+  let app;
+  try { app = await createManagementServer(); }
+  catch (failure) {
+    // 数据文件被另一个后台占用时，说明后台已在运行，直接把已有页面打开。
+    if (!packaged || failure.code !== 'STORE_LOCKED') throw failure;
+    const running = 'http://127.0.0.1:' + port + '/';
+    process.stdout.write('后台已经在运行，正在打开已有页面：' + running + '\n');
+    if (autoOpen) openBrowser(running);
+    return;
+  }
+  let address;
+  try { address = await app.listen(port); }
+  catch (failure) {
+    if (failure.code !== 'EADDRINUSE') throw failure;
+    const running = 'http://127.0.0.1:' + port + '/';
+    process.stdout.write('端口已被占用，正在打开已有页面：' + running + '\n');
+    if (autoOpen) openBrowser(running);
+    return;
+  }
   process.stdout.write(`原点创客空间门店后台：${address.origin}（${address.mode === 'demo' ? '本机演示，不连接微信，不会收款' : '真实云数据'}）\n`);
   if (address.mode === 'demo') process.stdout.write('顾客联调页面：' + address.origin + '/customer\n');
+  if (packaged) process.stdout.write('数据文件：' + (process.env.MANAGEMENT_DATA_FILE || defaultDataFile()) + '\n');
+  if (autoOpen) { openBrowser(address.origin + '/'); process.stdout.write('已自动打开浏览器；若未出现页面，请手动访问上面的地址。\n'); }
   let ending = false;
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => { if (ending) return; ending = true; await app.close(); process.exit(0); });
 }

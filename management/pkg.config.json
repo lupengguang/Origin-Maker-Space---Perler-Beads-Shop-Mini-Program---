@@ -1,0 +1,18 @@
+{
+  "targets": ["node22-win-x64"],
+  "outputPath": "dist",
+  "assets": [
+    "index.html",
+    "style.css",
+    "app.js",
+    "equipment.css",
+    "equipment.js",
+    "board.css",
+    "board.js",
+    "motion.css",
+    "motion.js",
+    "customer.html",
+    "customer.js"
+  ],
+  "compress": "GZip"
+}

@@ -7,3 +7,6 @@ node_modules/
 project.private.config.json
 .DS_Store
 coverage/
+
+management/data/
+management/dist/

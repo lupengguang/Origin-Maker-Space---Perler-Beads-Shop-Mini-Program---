@@ -86,7 +86,20 @@
     finally { state.pending.delete(key); previous.forEach(({ node, disabled }) => { if (node.isConnected) { node.disabled = disabled; node.removeAttribute('aria-busy'); } }); updateBlockEligibility(); }
   }
 
+  let liveSource = null;
+  function stopLive() { if (liveSource) { liveSource.close(); liveSource = null; } }
+  function startLive() {
+    stopLive();
+    if (typeof window.EventSource !== 'function') return;
+    liveSource = new EventSource('/api/stream');
+    liveSource.addEventListener('orders', () => {
+      if (!state.user || document.visibilityState !== 'visible' || state.pending.size) return;
+      loadData().then(() => { if (state.user) $('last-updated').textContent = '实时同步于 ' + timeLabel(Date.now(), true) + '（北京）'; });
+    });
+  }
+
   function clearSession() {
+    stopLive();
     state.generation++; state.seatVersion++; state.user = null; state.orders = []; state.blocks = []; state.slots = []; state.selectedOrder = null; state.bootstrap = null;
     if ($('order-dialog').open) $('order-dialog').close();
     if ($('confirm-dialog').open) $('confirm-cancel').click();
@@ -120,6 +133,7 @@
       await loadData();
       const initialView = location.hash.slice(1);
       setView(VIEW_INFO[initialView] ? initialView : 'overview', false);
+      startLive();
     } catch (error) { clearSession(); setStatus('session-status', error.message, true); $('session-retry').hidden = false; }
     finally { if (!state.user) $('login-submit').disabled = !state.mode; }
   }
