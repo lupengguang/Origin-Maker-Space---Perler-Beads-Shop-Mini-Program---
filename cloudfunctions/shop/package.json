@@ -1,0 +1,10 @@
+{
+  "name": "wudaokou-booking-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "description": "Server-authoritative booking function; deployment must configure real store data.",
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test domain.test.js" },
+  "dependencies": { "wx-server-sdk": "4.0.2" }
+}

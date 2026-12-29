@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>原点创客空间 · 交互预览</title>
+  <style>/* SHELL_STYLE */</style>
+</head>
+<body>
+  <div class="desktop-app">
+    <aside class="sidebar">
+      <a class="brand" href="#home" aria-label="原点创客空间首页"><span class="brand-mark">原</span><span><strong>原点创客空间</strong><small>ORIGIN MAKER SPACE</small></span></a>
+      <div class="nav-caption">看看未来的店铺</div>
+      <nav class="side-nav" aria-label="页面导航">
+        <button class="nav-item active" data-route="home"><span class="nav-icon">⌂</span><span>空间首页</span><i>01</i></button>
+        <button class="nav-item" data-route="booking"><span class="nav-icon">◷</span><span>体验预约</span><i>02</i></button>
+        <button class="nav-item" data-route="print"><span class="nav-icon">◇</span><span>来图加工</span><i>03</i></button>
+        <button class="nav-item" data-route="group"><span class="nav-icon">✳</span><span>团建与活动</span><i>04</i></button>
+        <button class="nav-item" data-route="orders"><span class="nav-icon">▤</span><span>我的订单</span><i>05</i></button>
+        <button class="nav-item" data-route="me"><span class="nav-icon">◎</span><span>个人中心</span></button>
+        <div class="nav-divider"></div>
+        <button class="nav-item" data-route="admin"><span class="nav-icon">⚙</span><span>店员工作台</span><span class="staff-tag">店员端</span></button>
+        <button class="nav-item secondary-nav" data-route="terms"><span class="nav-icon">⌁</span><span>须知与隐私</span></button>
+      </nav>
+      <div class="sidebar-bottom"><span class="live-dot"></span><span>北京 · 五道口<br><small>10:00 — 22:00</small></span><span class="tiny-origin">O.</span></div>
+    </aside>
+    <div class="main-area">
+      <header class="topbar"><div class="breadcrumbs">原点 / <strong>小程序样式预览</strong></div><div class="top-actions"><span class="local-badge"><span></span>本机演示</span><button id="top-load-examples" class="quiet-button">示例订单</button><button id="reset-preview" class="quiet-button">重置演示</button></div></header>
+      <main class="workspace">
+        <section class="phone-stage" aria-label="小程序手机预览">
+          <div class="stage-label"><span class="mini-dot"></span>微信小程序 · 手机视图 <span>可点击操作</span></div>
+          <div class="phone-frame">
+            <div class="phone-status"><span>9:41</span><div class="island"></div><div class="status-indicators"><span>▮▮▮</span><span>⌁</span><span class="battery"></span></div></div>
+            <div class="phone-navbar"><button id="phone-back" aria-label="返回上一页" disabled>‹</button><strong id="phone-title">原点创客空间</strong><div class="wechat-capsule"><span>•••</span><i></i><span>◉</span></div></div>
+            <iframe id="phone-screen" title="原点创客空间交互界面"></iframe>
+            <nav class="phone-tabs" id="phone-tabs" aria-label="小程序底部导航"><button data-route="home" class="selected"><span>⌂</span>造物间</button><button data-route="booking"><span>◷</span>约个体验</button><button data-route="orders"><span>▤</span>订单</button><button data-route="me"><span>◎</span>我的</button></nav>
+            <div class="phone-home"><span></span></div>
+          </div>
+          <div class="stage-foot">在手机画框内滚动，也可以点击左侧直接切换页面。</div>
+        </section>
+        <aside class="preview-notes">
+          <div class="notes-eyebrow">MAKE SOMETHING YOURS</div><h1>先逛一逛，<br>再把想法落地。</h1><p class="intro">一处留给灵感和双手的空间。<br>这次先看看，预约应该怎样发生。</p>
+          <div class="context-card"><span class="context-number" id="context-number">01 / 顾客端</span><h2 id="context-title">空间首页</h2><p id="context-copy">从拼豆、3D 打印和激光造物开始，找到想体验的项目。</p><div class="context-line"></div><span class="try-label">可以这样试</span><p class="try-copy" id="context-try">点「约个体验」，选择项目、人数与日期，完整走一次预约流程。</p></div>
+          <button id="load-examples" class="examples-button"><span>＋</span><strong>载入示例订单</strong><small>看看订单和店员后台的样式</small></button>
+          <div class="resource-note"><div><strong>8</strong><span>预约座位</span></div><div><strong>3</strong><span>门店伙伴</span></div><div><strong>4</strong><span>3D 打印机</span></div></div>
+          <p class="demo-note">价格、时段为演示样例。<br>所有操作只保存在这台电脑，不会收款。</p>
+        </aside>
+      </main>
+    </div>
+  </div>
+  <div id="shell-toast" role="status"></div>
+  <script>/* PREVIEW_DOCUMENT */</script>
+  <script>/* SHELL_CONTROLLER */</script>
+</body>
+</html>

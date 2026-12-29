@@ -1,0 +1,106 @@
+{
+  "bookingEnabled": false,
+  "inquiryEnabled": true,
+  "paymentsEnabled": false,
+  "capacity": 8,
+  "holdMinutes": 15,
+  "minLeadMinutes": 60,
+  "bookingAheadDays": 30,
+  "openWeekdays": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "closedDates": [],
+  "store": {
+    "name": "原点创客空间",
+    "subtitle": "拼豆 · 3D 打印 · 激光创作",
+    "address": "北京市海淀区五道口（具体地址筹备中）",
+    "phone": "",
+    "businessHours": "10:00—22:00（筹备中，具体开放日期待确认）",
+    "notice": "测试配置：暂按8座、3位工作人员、4台3D打印机规划。H2D为其中1台打印机，已配激光；另有xTool M1 Ultra。两台多功能设备切换模式、培训与加工排期须人工核对，示例场次不是开业承诺。",
+    "isDemo": true
+  },
+  "resources": {
+    "seats": 8,
+    "staff": 3,
+    "printers": 4,
+    "sharedDevices": [
+      "H2D（包含在4台打印机内，已配激光）",
+      "xTool M1 Ultra"
+    ],
+    "scheduling": "体验共用座位库存；设备、员工技能、材料和团建由店员另行校核，未实现设备自动排产。",
+    "printersIncludesH2D": true
+  },
+  "slots": [
+    {
+      "id": "1000",
+      "start": "10:00",
+      "end": "12:00",
+      "enabled": true
+    },
+    {
+      "id": "1300",
+      "start": "13:00",
+      "end": "15:00",
+      "enabled": true
+    },
+    {
+      "id": "1600",
+      "start": "16:00",
+      "end": "18:00",
+      "enabled": true
+    },
+    {
+      "id": "1900",
+      "start": "19:00",
+      "end": "21:00",
+      "enabled": true
+    }
+  ],
+  "services": [
+    {
+      "id": "bead",
+      "name": "拼豆体验",
+      "subtitle": "到店选图与制作",
+      "durationMinutes": 120,
+      "priceCents": null,
+      "priceLabel": "价格待确认",
+      "description": "测试项目；含料范围、超时和熨烫交付以店方确认规则为准。",
+      "capacity": 8,
+      "tag": "到店体验",
+      "color": "#f1bb65",
+      "enabled": true
+    },
+    {
+      "id": "print-intro",
+      "name": "3D 打印体验",
+      "subtitle": "了解建模、切片与打印",
+      "durationMinutes": 120,
+      "priceCents": null,
+      "priceLabel": "价格待确认",
+      "description": "测试项目；体验场次不等同于承诺作品在场次内打印完成。设备和材料由工作人员确认。",
+      "capacity": 8,
+      "tag": "人工校核设备",
+      "color": "#9ab4a0",
+      "enabled": true
+    },
+    {
+      "id": "laser-intro",
+      "name": "激光切割体验",
+      "subtitle": "设计与制作体验",
+      "durationMinutes": 120,
+      "priceCents": null,
+      "priceLabel": "价格待确认",
+      "description": "测试项目；材料和图稿须人工审核，设备由经过培训的工作人员操作。",
+      "capacity": 8,
+      "tag": "材料需审核",
+      "color": "#c39879",
+      "enabled": true
+    }
+  ]
+}

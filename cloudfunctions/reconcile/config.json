@@ -1,0 +1,5 @@
+{
+  "triggers": [
+    { "name": "payment-reconciliation", "type": "timer", "config": "0 */2 * * * * *" }
+  ]
+}

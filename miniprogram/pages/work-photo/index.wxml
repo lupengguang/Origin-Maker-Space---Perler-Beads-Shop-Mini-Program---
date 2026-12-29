@@ -1,0 +1,17 @@
+<view class="page photo-page">
+  <view class="h1">作品照片</view>
+  <view class="body muted">{{isDemo ? '照片保存在本机演示中。' : '照片保存到你的私人作品手账。'}}每件作品可留一张过程照或成品照。</view>
+  <view wx:if="{{loading}}" class="loading">正在读取照片…</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button wx:if="{{!loaded && !loading}}" class="secondary" bindtap="load">重新读取</button>
+  <block wx:if="{{loaded}}">
+    <view class="photo-mount">
+      <image wx:if="{{preview}}" class="snapshot" src="{{preview}}" mode="aspectFit"></image>
+      <view wx:else class="missing"><view class="photo-plus">＋</view><text>暂无照片</text></view>
+    </view>
+    <button class="secondary" disabled="{{busy}}" bindtap="choose">{{preview ? '选择另一张照片' : '选择作品照片'}}</button>
+    <button wx:if="{{preview}}" class="quiet" disabled="{{busy}}" bindtap="remove">移除这张照片</button>
+    <view wx:if="{{changed}}" class="photo-actions"><button class="primary" disabled="{{busy}}" bindtap="save">保存更改</button><button class="quiet" disabled="{{busy}}" bindtap="restore">撤销更改</button></view>
+  </block>
+  <canvas canvas-id="thumb" type="2d" id="thumb" class="converter"></canvas>
+</view>

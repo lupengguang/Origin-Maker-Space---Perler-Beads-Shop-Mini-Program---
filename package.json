@@ -1,0 +1,12 @@
+{
+  "name": "yuandian-maker-booking",
+  "version": "0.1.0",
+  "private": true,
+  "description": "原点创客空间 · 原生微信预约小程序",
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check-project.js",
+    "preview:build": "node scripts/build-preview.js"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,11 @@
+<view class="page">
+  <view class="h1">导出作品卡</view>
+  <view class="small muted">保存一张带有作品名称、作者昵称和制作阶段的 PNG 图片。</view>
+  <canvas id="art" type="2d" class="art-canvas"></canvas>
+  <view wx:if="{{loading}}" class="loading">正在生成图卡…</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button wx:if="{{error && !ready}}" class="secondary" bindtap="load">重新生成</button>
+  <image wx:if="{{ready}}" class="card-preview" src="{{card}}" mode="aspectFit"></image>
+  <button wx:if="{{hasPhoto && ready}}" class="secondary" disabled="{{busy}}" bindtap="toggleCover">{{photo ? '换用像素封面' : '换用作品照片'}}</button>
+  <button wx:if="{{ready}}" class="primary top-space" disabled="{{busy}}" bindtap="save">导出 PNG 图卡</button>
+</view>
