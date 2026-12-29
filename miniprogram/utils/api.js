@@ -2,6 +2,7 @@ const config = require('../app.config');
 const { STORE, SERVICES, PRODUCTS, SLOT_DEFINITIONS } = require('./catalog');
 const { dateString } = require('./format');
 const maker = require('./maker');
+const sync = require('./sync');
 const KEY = 'wudaokou_booking_demo_v1';
 function fail(code, message) { const error = new Error(message); error.code = code; throw error; }
 function state() {
@@ -144,7 +145,13 @@ function demo(action, payload) {
   fail('UNKNOWN_ACTION', '暂不支持此操作');
 }
 async function call(action, payload) {
-  if (config.mode === 'demo') return demo(action, payload || {});
+  if (config.mode === 'demo') {
+    if (sync.supports(action) && await sync.available()) {
+      try { return await sync.call(action, payload || {}); }
+      catch (error) { if (!error || error.code !== 'SYNC_OFFLINE') throw error; }
+    }
+    return demo(action, payload || {});
+  }
   if (config.mode !== 'cloud') fail('CONFIG_ERROR', '运行模式配置无效');
   if (!config.cloudEnv) fail('CONFIG_ERROR', '尚未配置云环境，请由管理员设置后再试');
   if (!wx.cloud) fail('CLOUD_UNAVAILABLE', '当前微信版本不支持云开发，请升级微信');

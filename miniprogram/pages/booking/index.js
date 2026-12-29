@@ -71,7 +71,9 @@ Page({
     if (!this.data.slotId) return wx.showToast({ title: '请先选择可约时段', icon: 'none' });
     if (!this.data.name.trim() || !/^1\d{10}$/.test(this.data.phone)) return wx.showToast({ title: '请填写称呼和正确手机号', icon: 'none' });
     if (!this.data.accepted) return wx.showToast({ title: '请先阅读并同意须知', icon: 'none' });
-    const payload = { serviceId: this.data.selectedService.id, productId: this.data.productId || '', date: this.data.selectedDate, slotId: this.data.slotId, people: this.data.people, contact: { name: this.data.name.trim(), phone: this.data.phone }, acceptedTerms: true };
+    const product = this.data.selectedProduct;
+    const unit = product.id ? product.priceCents : this.data.selectedService.priceCents;
+    const payload = { serviceId: this.data.selectedService.id, productId: this.data.productId || '', productName: product.id ? product.name : '', unitPriceCents: typeof unit === 'number' ? unit : 0, date: this.data.selectedDate, slotId: this.data.slotId, people: this.data.people, contact: { name: this.data.name.trim(), phone: this.data.phone }, acceptedTerms: true };
     const key = JSON.stringify(payload); if (key !== this._requestKey) { this._requestKey = key; this._requestId = requestId('booking'); }
     payload.requestId = this._requestId;
     this.setData({ submitting: true, error: '' });

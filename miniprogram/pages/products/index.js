@@ -25,6 +25,6 @@ Page({
     if (!product) return wx.showToast({ title: '先挑一个产品', icon: 'none' });
     getApp().globalData.selectedProductId = product.id;
     if (getCurrentPages().length > 1) wx.navigateBack();
-    else wx.navigateTo({ url: '/pages/booking/index' });
+    else wx.switchTab({ url: '/pages/booking/index' });
   }
 });
