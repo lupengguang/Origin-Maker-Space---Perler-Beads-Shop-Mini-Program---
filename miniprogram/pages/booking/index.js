@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const { money, dates, message, requestId } = require('../../utils/format');
 
 Page({
-  data: { isDemo: api.isDemo, loading: true, slotsLoading: false, submitting: false, error: '', services: [], dates: dates(14), serviceIndex: 0, selectedService: {}, selectedDate: dates(1)[0].value, slots: [], slotId: '', people: 1, maxPeople: 1, name: '', phone: '', accepted: false, totalText: '待确认', hasPrice: false },
+  data: { isDemo: api.isDemo, loading: true, slotsLoading: false, submitting: false, error: '', services: [], dates: dates(14), serviceIndex: 0, selectedService: {}, selectedDate: dates(1)[0].value, dateAnchor: '', slots: [], slotId: '', people: 1, maxPeople: 1, name: '', phone: '', accepted: false, totalText: '待确认', hasPrice: false },
   onLoad() { this.load(); },
   onShow() {
     const id = getApp().globalData.selectedServiceId;
@@ -25,10 +25,12 @@ Page({
     const service = this.data.services[index]; if (!service) return;
     const maxPeople = Math.max(1, Number(service.capacity) || Number(this.data.store && this.data.store.capacity) || 1);
     this.setData({ serviceIndex: index, selectedService: service, hasPrice: service.hasPrice, slotId: '', maxPeople, people: Math.min(this.data.people, maxPeople), totalText: money(service.priceCents) });
+    this.focusDate(this.data.selectedDate);
     this.updateTotal(); await this.loadSlots();
   },
   chooseService(event) { this.setService(Number(event.currentTarget.dataset.index)); },
-  chooseDate(event) { this.setData({ selectedDate: event.currentTarget.dataset.date, slotId: '' }); this.loadSlots(); },
+  focusDate(value) { this.setData({ dateAnchor: 'date-' + value }); },
+  chooseDate(event) { const date = event.currentTarget.dataset.date; this.setData({ selectedDate: date, slotId: '' }); this.focusDate(date); this.loadSlots(); },
   chooseSlot(event) { const slot = this.data.slots.find(s => s.id === event.currentTarget.dataset.id); if (slot && slot.enabled) this.setData({ slotId: slot.id }); },
   changePeople(event) { const people = Math.max(1, Math.min(this.data.maxPeople, this.data.people + Number(event.currentTarget.dataset.delta))); if (people !== this.data.people) { this.setData({ people, slotId: '' }); this.updateTotal(); this.loadSlots(); } },
   updateTotal() { this.setData({ totalText: this.data.selectedService.hasPrice ? money(this.data.selectedService.priceCents * this.data.people) : '待确认' }); },

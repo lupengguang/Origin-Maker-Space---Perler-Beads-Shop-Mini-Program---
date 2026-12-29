@@ -327,8 +327,62 @@
       if (events.some(([name]) => /input$/.test(name))) element.addEventListener('input', event => dispatch('input', event, { value: element.value, cursor: element.selectionStart }));
       if (node.tag === 'picker') this.setupPicker(element, attrs, scope, (event, detail) => dispatch('change', event, detail));
       else if (events.some(([name]) => /change$/.test(name))) element.addEventListener('change', event => dispatch('change', event, { value: element.value }));
-      if (node.tag === 'scroll-view' && Object.prototype.hasOwnProperty.call(attrs, 'scroll-x')) element.classList.add('mini-scroll-x');
+      const hoverClass = (attrs['hover-class'] && value(attrs['hover-class'], scope)) || (node.tag === 'button' && !element.hasAttribute('disabled') ? 'button-hover' : '');
+      if (hoverClass && hoverClass !== 'none') {
+        const hoverClasses = String(hoverClass).split(/\s+/).filter(Boolean);
+        const startTime = Math.max(0, Number(value(attrs['hover-start-time'] || '0', scope)) || 0);
+        const stayTime = Math.max(0, Number(value(attrs['hover-stay-time'] || '70', scope)) || 0);
+        let hoverTimer = 0;
+        element.addEventListener('pointerdown', () => {
+          clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(() => element.classList.add(...hoverClasses), startTime);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => element.addEventListener(type, () => {
+          clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(() => element.classList.remove(...hoverClasses), stayTime);
+        }));
+      }
+      if (node.tag === 'scroll-view' && Object.prototype.hasOwnProperty.call(attrs, 'scroll-x')) {
+        element.classList.add('mini-scroll-x');
+        this.enableDragScroll(element);
+      }
+      const scrollTarget = attrs['scroll-into-view'] && value(attrs['scroll-into-view'], scope);
+      if (scrollTarget) {
+        setTimeout(() => {
+          const targetNode = element.querySelector('#' + (window.CSS && CSS.escape ? CSS.escape(String(scrollTarget)) : String(scrollTarget)));
+          if (targetNode) element.scrollTo({ left: Math.max(0, targetNode.offsetLeft - 12), behavior: 'smooth' });
+        }, 40);
+      }
       return element;
+    }
+
+    enableDragScroll(element) {
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startLeft = 0;
+      element.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        dragging = true;
+        moved = false;
+        startX = event.clientX;
+        startLeft = element.scrollLeft;
+        element.classList.add('is-dragging');
+      });
+      element.addEventListener('pointermove', event => {
+        if (!dragging) return;
+        const delta = event.clientX - startX;
+        if (Math.abs(delta) > 4) moved = true;
+        if (moved) { element.scrollLeft = startLeft - delta; event.preventDefault(); }
+      });
+      const release = () => { dragging = false; element.classList.remove('is-dragging'); };
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => element.addEventListener(type, release));
+      element.addEventListener('click', event => {
+        if (!moved) return;
+        moved = false;
+        event.stopPropagation();
+        event.preventDefault();
+      }, true);
     }
 
     setupPicker(element, attrs, scope, changed) {
