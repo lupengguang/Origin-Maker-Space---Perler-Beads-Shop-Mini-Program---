@@ -259,6 +259,9 @@ function createShopService({ adapter, now = () => new Date(), adminOpenids = [],
     return adapter.transaction(async tx => {
       const config = await cfg(tx), stored = await tx.get(C.orders, id);
       if (!stored) D.fail('ORDER_NOT_FOUND', '订单不存在');
+      if (payload.expectedStatus !== undefined && stored.status !== payload.expectedStatus) {
+        D.fail('ORDER_CHANGED', '这笔订单的状态已经变化，请核对最新进度后再操作。');
+      }
       const order = D.clone(stored);
       if (D.isExpiredHold(order, time)) D.fail('ORDER_EXPIRED', '该预约占位已过期，不能直接确认，请重新预约');
       if (payload.quoteCents !== undefined) {
