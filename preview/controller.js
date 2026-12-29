@@ -1,7 +1,7 @@
 (function () {
   const frame = document.getElementById('phone-screen');
   const routeMap = {
-    home: ['pages/home/index', {}], booking: ['pages/booking/index', {}],
+    home: ['pages/home/index', {}], booking: ['pages/booking/index', {}], products: ['pages/products/index', {}],
     print: ['pages/inquiry/index', { type: 'print' }], group: ['pages/inquiry/index', { type: 'group' }],
     me: ['pages/me/index', {}], works: ['pages/works/index', {}], membership: ['pages/membership/index', {}],
     card: ['pages/work-card/index', {}], photo: ['pages/work-photo/index', {}], orders: ['pages/orders/index', {}], admin: ['pages/admin/index', {}], terms: ['pages/terms/index', {}]
@@ -9,7 +9,8 @@
   const context = {
     home: ['01 / 顾客端', '空间首页', '从拼豆、3D 打印和激光造物开始，找到想体验的项目。', '点「约个体验」，选择项目、人数与日期，完整走一次预约流程。'],
     booking: ['02 / 顾客端', '预约一段造物时间', '项目、人数与场次放在一起，先看清楚，再确认预约。', '选一个未来日期和时段，输入演示联系方式，勾选须知后提交。'],
-    print: ['03 / 顾客端', '让想法进入制作', '3D 打印和激光加工先沟通文件、材料与交期，再由店员报价。', '切换加工类型，填写尺寸与需求。提交后可在店员端试着录入报价。'],
+    products: ['03 / 顾客端', '拼豆产品怎么玩', '5 种拼豆玩法：新人尝鲜、随时拼 3 小时、畅拼到 21:00、通宵不限量。', '点一张产品卡，点「去选时间」，回到预约页后套餐价格会自动带入合计。'],
+    print: ['04 / 顾客端', '让想法进入制作', '3D 打印和激光加工先沟通文件、材料与交期，再由店员报价。', '切换加工类型，填写尺寸与需求。提交后可在店员端试着录入报价。'],
     group: ['04 / 顾客端', '一起完成一件作品', '学校、企业和朋友聚会，把人数、预算与活动想法一次说清楚。', '填一份团体活动需求，再去「店员工作台」看看它怎样被接待。'],
     me: ['个人中心', '我的', '在这里查看订单、作品与会员权益。', '点开「我的作品」，给第一件作品取个名字。'],
     works: ['个人中心', '我的作品', '为作品画封面，记下材料、配色和进度。', '保存作品后，可以继续修改或添加一张实物照片。'],

@@ -1,0 +1,25 @@
+.product-list{margin-top:26rpx;display:flex;flex-direction:column;gap:18rpx}
+.product-card{position:relative;overflow:hidden;background:#fffefa;border:2rpx solid #e7e9dd;border-radius:28rpx;transition:transform .26s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,border-color .24s ease,background-color .24s ease}
+.product-card.selected{border-color:#547858;background:#f1f5ea;box-shadow:0 16rpx 34rpx #263e351f}
+.product-visual{position:relative;height:132rpx;overflow:hidden}
+.tone-sun{background:linear-gradient(135deg,#fdf3dd,#f6e0b6);--dot:#e2bd74}
+.tone-mint{background:linear-gradient(135deg,#eaf4ea,#d5e8d3);--dot:#95bd97}
+.tone-sky{background:linear-gradient(135deg,#e8eff7,#d2e1f1);--dot:#88accb}
+.tone-peach{background:linear-gradient(135deg,#fbeee6,#f3d9c9);--dot:#d79b7c}
+.tone-night{background:linear-gradient(135deg,#31424f,#202d38);--dot:#7d94a7}
+.bead-field{position:absolute;inset:0;background-image:radial-gradient(circle at 15rpx 15rpx,var(--dot) 7rpx,transparent 8rpx);background-size:30rpx 30rpx;opacity:.7;animation:bead-drift 9s linear infinite}
+@keyframes bead-drift{from{background-position:0 0}to{background-position:60rpx 30rpx}}
+.visual-tag{position:absolute;left:18rpx;bottom:14rpx;font-size:20rpx;font-weight:600;letter-spacing:1rpx;color:#3d5347;background:#fffefad9;border-radius:99rpx;padding:5rpx 16rpx;backdrop-filter:blur(4rpx)}
+.tone-night .visual-tag{color:#e8efeb;background:#ffffff26}
+.pick-mark{position:absolute;right:18rpx;top:16rpx;width:44rpx;height:44rpx;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24rpx;color:#fffefa;background:#41674f;box-shadow:0 6rpx 14rpx #263e3533}
+.product-body{padding:22rpx 24rpx 24rpx}
+.product-name{font-size:29rpx;font-weight:650;line-height:1.5}
+.product-tags{display:flex;flex-wrap:wrap;gap:10rpx;margin-top:12rpx}
+.product-point{font-size:22rpx;color:#7d8a79;margin-top:8rpx;line-height:1.6}
+.product-point::before{content:"· ";color:#9fb094}
+.price-row{display:flex;align-items:baseline;gap:12rpx;margin-top:16rpx}
+.price{font-size:42rpx;font-weight:700;color:#2d4a3c;letter-spacing:-1rpx}
+.price-unit{font-size:21rpx;color:#8b9783}
+.origin-price{font-size:21rpx;color:#a7b0a0;text-decoration:line-through}
+.discount{font-size:20rpx;font-weight:600;color:#a95f46;background:#fbe7de;border-radius:99rpx;padding:4rpx 14rpx}
+.picked-name{font-size:27rpx;font-weight:650;margin:2rpx 0}

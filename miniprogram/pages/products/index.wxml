@@ -1,0 +1,38 @@
+<view class="page with-footer">
+  <view wx:if="{{isDemo}}" class="demo-strip"><view class="demo-dot"></view><text>演示产品 · 价格与玩法来自门店参考图，提交后不收款</text></view>
+  <view class="eyebrow">PICK YOUR BEAD SESSION</view>
+  <view class="h1">挑一种拼法。</view>
+  <view class="muted body">从 30 分钟尝鲜到通宵不限量，选好再去挑时间。</view>
+  <view wx:if="{{loading}}" class="loading">正在查看拼豆产品…</view>
+  <view wx:if="{{error}}" class="error top-space">{{error}}<text wx:if="{{!products.length}}" bindtap="load"> · 点击重试</text></view>
+  <view class="product-list">
+    <view wx:for="{{products}}" wx:key="id" hover-class="tap-press" hover-start-time="0" hover-stay-time="120" class="product-card {{selectedId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="choose">
+      <view class="product-visual tone-{{item.tone}}">
+        <view class="bead-field"></view>
+        <text class="visual-tag">{{item.tag}}</text>
+        <view class="pick-mark">{{selectedId === item.id ? '✓' : ''}}</view>
+      </view>
+      <view class="product-body">
+        <view class="product-name">{{item.name}}</view>
+        <view class="product-tags"><text class="pill teal">{{item.duration}}</text><text class="pill muted">{{item.sold}}</text></view>
+        <view wx:for="{{item.highlights}}" wx:for-item="line" wx:key="*this" class="product-point">{{line}}</view>
+        <view class="price-row">
+          <text class="price">¥{{item.priceText}}</text>
+          <text class="price-unit">/ 人</text>
+          <text class="origin-price">¥{{item.originalPriceText}}</text>
+          <text class="discount">{{item.discount}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{!loading && !products.length && !error}}" class="empty"><view class="empty-mark">✳</view><view>暂无可选产品</view></view>
+  <view class="notice top-space">价格、折扣与「年售」都来自门店参考图，只用于演示；正式开业前以门店确认为准。</view>
+  <view class="sticky-footer">
+    <view class="grow">
+      <view class="small muted">已选产品</view>
+      <view class="picked-name">{{selectedName || '还没选'}}</view>
+      <view wx:if="{{selectedPrice}}" class="small muted">¥{{selectedPrice}} / 人</view>
+    </view>
+    <button class="primary" disabled="{{!selectedId}}" bindtap="confirm">去选时间</button>
+  </view>
+</view>

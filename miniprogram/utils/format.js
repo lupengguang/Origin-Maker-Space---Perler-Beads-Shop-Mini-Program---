@@ -7,6 +7,7 @@ const STATUS = {
   expired: ['已过期', 'muted'], refunded: ['已退款', 'muted'], refund_requested: ['待人工退款', 'coral'], payment_exception: ['付款异常，待核实', 'coral'], refund_recorded: ['退款已人工核对', 'muted']
 };
 function money(cents) { return typeof cents === 'number' && Number.isFinite(cents) ? (cents / 100).toFixed(cents % 100 ? 2 : 0) : '待确认'; }
+function price(cents) { return typeof cents === 'number' && Number.isFinite(cents) ? String(Number((cents / 100).toFixed(2))) : '待确认'; }
 function dateString(date) { const value = date === undefined ? new Date() : new Date(date); return new Date(value.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10); }
 function dates(count) { const beijingNow = new Date(Date.now() + 8 * 60 * 60 * 1000); const firstDay = Date.UTC(beijingNow.getUTCFullYear(), beijingNow.getUTCMonth(), beijingNow.getUTCDate()); return Array.from({ length: count || 14 }, (_, i) => { const d = new Date(firstDay + i * 86400000); return { value: d.toISOString().slice(0, 10), day: String(d.getUTCDate()).padStart(2, '0'), month: d.getUTCMonth() + 1, week: i === 0 ? '今天' : i === 1 ? '明天' : '周' + '日一二三四五六'[d.getUTCDay()] }; }); }
 function displayTime(value) { const parsed = new Date(value); if (Number.isNaN(parsed.getTime())) return ''; const china = new Date(parsed.getTime() + 8 * 60 * 60 * 1000); return china.toISOString().slice(0, 16).replace('T', ' '); }
@@ -20,4 +21,4 @@ function formatOrder(order) {
 }
 function requestId(prefix) { return (prefix || 'req') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
 function message(error) { return error && (error.message || error.errMsg) || '操作未完成，请稍后重试'; }
-module.exports = { money, dateString, dates, formatOrder, requestId, message, STATUS };
+module.exports = { money, price, dateString, dates, formatOrder, requestId, message, STATUS };

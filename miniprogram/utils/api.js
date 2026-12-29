@@ -1,5 +1,5 @@
 const config = require('../app.config');
-const { STORE, SERVICES, SLOT_DEFINITIONS } = require('./catalog');
+const { STORE, SERVICES, PRODUCTS, SLOT_DEFINITIONS } = require('./catalog');
 const { dateString } = require('./format');
 const maker = require('./maker');
 const KEY = 'wudaokou_booking_demo_v1';
@@ -62,7 +62,7 @@ function demo(action, payload) {
   data.blocks = data.blocks || []; data.requests = data.requests || {};
   data.orders.forEach(order => { if (order.status === 'pending_payment' && order.expiresAt && new Date(order.expiresAt).getTime() <= Date.now()) order.status = 'expired'; });
   save(data);
-  if (action === 'bootstrap') return { store: STORE, services: SERVICES };
+  if (action === 'bootstrap') return { store: STORE, services: SERVICES, products: clone(PRODUCTS) };
   if (action === 'profile') return { openid: 'demo-local-only', isAdmin: true, isDemo: true };
   if (action === 'availability') return { slots: slotsFor(data, payload) };
   if (action === 'listOrders') return { orders: clone(data.orders).reverse() };
@@ -81,7 +81,10 @@ function demo(action, payload) {
       if (!Number.isInteger(payload.people) || payload.people < 1 || payload.people > STORE.capacity) fail('INVALID_PEOPLE', '人数须为 1–' + STORE.capacity + ' 人');
       const slot = slotsFor(data, payload).find(item => item.id === payload.slotId);
       if (!slot || !slot.enabled) fail('SLOT_UNAVAILABLE', '此时段暂不可预约，请重新选择');
-      order = Object.assign(order, { type: 'booking', status: 'pending_payment', serviceId: service.id, serviceName: service.name, date: payload.date, slotId: slot.id, start: slot.start, end: slot.end, people: payload.people, amountCents: service.priceCents * payload.people, expiresAt: new Date(Date.now() + 15 * 60000).toISOString() });
+      const product = payload.productId ? PRODUCTS.find(item => item.id === payload.productId && item.serviceId === service.id) : null;
+      if (payload.productId && !product) fail('INVALID_PRODUCT', '该产品暂不可选，请重新挑选');
+      const unitPrice = product ? product.priceCents : service.priceCents;
+      order = Object.assign(order, { type: 'booking', status: 'pending_payment', serviceId: service.id, serviceName: product ? product.name : service.name, productId: product ? product.id : '', productName: product ? product.name : '', date: payload.date, slotId: slot.id, start: slot.start, end: slot.end, people: payload.people, amountCents: unitPrice * payload.people, expiresAt: new Date(Date.now() + 15 * 60000).toISOString() });
     } else {
       if (!['print', 'laser', 'group'].includes(payload.type)) fail('INVALID_TYPE', '请选择询价类型');
       if (!String(payload.requirements || '').trim()) fail('REQUIREMENTS_REQUIRED', '请填写需求说明');
