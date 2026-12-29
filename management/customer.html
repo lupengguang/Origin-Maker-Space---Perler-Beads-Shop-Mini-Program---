@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>顾客测试页 · 原点创客空间</title><link rel="stylesheet" href="/equipment.css"><script src="/customer.js" defer></script></head>
+<body class="eq-customer"><main>
+<header><div>原点创客空间 · 本机联调</div><h1>顾客测试页</h1><p>在这里提交体验预约或加工询价，再去后台处理，回来刷新即可看到结果。请使用测试联系方式。</p><a href="/" target="_blank" rel="noopener">打开门店后台 ↗</a></header>
+<form id="customer-form" class="eq-form"><h2>提交需求</h2><div class="eq-fields">
+<label>项目<select name="type"><option value="print">3D 打印加工</option><option value="laser">激光切割</option><option value="group">团建 / 学校活动</option><option value="booking">到店体验预约</option></select></label>
+<label>测试称呼<input name="name" value="体验客人" maxlength="40" required></label>
+<label>测试联系电话<input name="phone" value="13800000000" pattern="1[3-9][0-9]{9}" required></label></div>
+<div id="booking" class="eq-fields" hidden><label>体验项目<select name="serviceId"></select></label><label>日期<input name="date" type="date"></label><label>人数<input name="people" type="number" min="1" max="8" value="1"></label><label>场次<select name="slotId"></select></label></div>
+<label id="requirement">需求说明<textarea name="requirements" rows="3" minlength="5" maxlength="3000" placeholder="填写材料、数量、尺寸或团队人数等，至少 5 个字" required></textarea></label>
+<label class="consent"><input type="checkbox" name="accepted" required>我了解这是本机联调，资料仅用于测试预约和询价流程。</label>
+<button id="submit" type="submit">提交测试单</button><p id="notice" role="status"></p></form>
+<section class="eq-form"><div class="customer-head"><h2>我的测试订单</h2><button id="refresh" type="button">刷新进度</button></div><div id="records"></div></section>
+</main></body></html>

@@ -1,0 +1,54 @@
+.topbar-actions { flex-wrap: wrap; justify-content: flex-end; max-width: min(100%,390px); gap: 6px 8px; }
+.topbar-actions .clock { flex-basis: 100%; text-align: right; }
+#quick-open kbd { font: 10px ui-monospace, monospace; border: 1px solid #dce5db; border-radius: 4px; padding: 2px 4px; }
+#motion-toggle[aria-pressed="true"] { background: #e6efdf; color: #365938; }
+.workflow-panel { position: relative; isolation: isolate; overflow: hidden; margin: 18px 0; padding: 22px 26px 17px; border-radius: 16px; color: #f5f9eb; background-color: #264939; background-image: radial-gradient(#afc68c32 .8px, transparent .8px), linear-gradient(105deg,#2c5844,#224334 68%,#193a30); background-size: 12px 12px, 100% 100%; }
+.workflow-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.workflow-heading h2 { font-size: 19px; letter-spacing: .04em; }
+.workflow-heading p { margin-top: 2px; color: #c4d3c4; font-size: 12px; }
+.flow-open { display: flex; align-items: center; gap: 12px; border: 1px solid #72957a; border-radius: 7px; background: #284d3c; color: #f4f8eb; padding: 6px 12px; font-size: 12px; }
+.flow-open:hover, .flow-open:focus-visible { background: #385f46; }
+.flow-stages { margin-top: 17px; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); }
+.flow-stage { position: relative; border: 0; border-radius: 6px; text-align: left; background: transparent; color: #dce9d8; padding: 19px 0 5px; }
+.flow-line { position: absolute; top: 7px; height: 1px; left: 9px; width: calc(100% - 8px); background: #739c81; transform-origin: left; }
+.flow-stage:last-child .flow-line { display: none; }
+.flow-node { position: absolute; top: 3px; left: 2px; width: 9px; height: 9px; border: 2px solid #9abb9a; background: #284d3b; border-radius: 50%; }
+.has-orders .flow-node { background: #ddedb3; border-color: #d5e8ac; box-shadow: 0 0 0 3px #bdde9229; }
+.flow-numbers { display: flex; gap: 8px; align-items: baseline; }
+.flow-numbers b { color: #d6e4d7; font-size: clamp(22px,2.3vw,32px); line-height: 1.1; font-weight: 550; font-variant-numeric: tabular-nums; }
+.has-orders .flow-numbers b { color: #e3f3bb; }
+.flow-numbers span { font-size: 12px; }
+.flow-stage:hover .flow-numbers span, .flow-stage:focus-visible .flow-numbers span { text-decoration: underline; text-underline-offset: 3px; }
+.quick-dialog { width: min(520px,calc(100% - 24px)); border: 1px solid var(--line); border-radius: 17px; padding: 0; color: var(--ink); background: #fff; box-shadow: 0 24px 100px #122d3433; }
+.quick-body { padding: 15px 18px; }
+#quick-input { width: 100%; }
+.quick-results { margin-top: 12px; max-height: min(43vh,360px); overflow-y: auto; }
+.quick-hit { display: flex; align-items: center; gap: 12px; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
+.quick-hit[aria-selected="true"] { background: #eaf2e5; }
+.quick-hit:hover { box-shadow: inset 0 0 0 1px #b9cbb1; }
+.quick-type { flex: none; font-size: 11px; border: 1px solid #ccdac8; border-radius: 5px; padding: 1px 5px; color: #526c55; }
+.quick-hit > div { min-width: 0; }
+.quick-hit strong, .quick-hit div span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-hit div span, .quick-status { color: #647869; font-size: 12px; }
+.quick-status { margin: 10px 0 0; }
+@keyframes desk-toast { from { opacity: .3; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] .toast { animation: desk-toast .2s ease-out; }
+}
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
+@media (max-width: 1010px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar-actions { justify-content: flex-start; }
+  .topbar-actions .clock { flex-basis: auto; }
+}
+@media (max-width: 720px) {
+  .workflow-panel { padding: 17px; }
+  .flow-numbers { flex-direction: column; gap: 3px; }
+  #quick-open kbd { display: none; }
+}
+@media (max-width: 650px) {
+  .main-nav { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .main-nav .nav-item { min-width: 0; padding-inline: 1px; }
+}
+
+.customer-test-link { color: #466944; text-underline-offset: 3px; }
