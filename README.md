@@ -4,6 +4,12 @@
 
 店铺事实：北京海淀区五道口；营业 10:00—22:00；8–12 个座位、3 名店员、4 台 3D 打印机（含一台配激光模块的 H2D），另有 xTool M1 Ultra。套餐和正式价格尚待确定。当前库存保守设为 8 座。
 
+## 在线演示
+
+<https://lupengguang.github.io/Origin-Maker-Space---Perler-Beads-Shop-Mini-Program---/>
+
+由 [Pages 工作流](.github/workflows/pages.yml) 在每次推送 `main` 后自动发布 `preview` 目录，内容与本机预览一致，仅用于查看视觉和流程，不是微信小程序正式上线。
+
 ## 在电脑上看交互样式
 
 双击 `preview/index.html` 或根目录 `打开原点预览.command`，即可在浏览器里体验。它是自包含文件，无需 npm、微信账号或启动服务器。桌面另放有同内容的 `原点创客空间-交互预览.html`，可直接双击打开。
