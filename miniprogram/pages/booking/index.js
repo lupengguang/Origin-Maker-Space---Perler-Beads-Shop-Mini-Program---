@@ -44,6 +44,11 @@ Page({
     else this.updateTotal();
   },
   openProducts() { wx.navigateTo({ url: '/pages/products/index' }); },
+  chooseProduct(event) {
+    const id = event.currentTarget.dataset.id;
+    if (id === this.data.productId) { this.setData({ selectedProduct: {}, productId: '', hasPrice: this.data.selectedService.hasPrice }); this.updateTotal(); return; }
+    this.applyProduct(id);
+  },
   chooseService(event) { this.setService(Number(event.currentTarget.dataset.index)); },
   focusDate(value) { this.setData({ dateAnchor: 'date-' + value }); },
   chooseDate(event) { const date = event.currentTarget.dataset.date; this.setData({ selectedDate: date, slotId: '' }); this.focusDate(date); this.loadSlots(); },
