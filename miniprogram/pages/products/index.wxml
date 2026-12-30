@@ -10,8 +10,8 @@
     <view class="product-list">
       <view wx:for="{{group.items}}" wx:key="id" hover-class="tap-press" hover-start-time="0" hover-stay-time="120" class="product-card {{selectedId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="choose">
         <view class="product-photo tone-{{item.tone}}">
-          <image wx:if="{{item.image}}" class="product-image" src="{{item.image}}" mode="aspectFill"></image>
-          <view wx:else class="photo-hint"><text class="photo-icon">▣</text><text>图片位置 · 待补实拍图</text></view>
+          <image wx:if="{{item.image}}" class="product-image" src="{{item.image}}" mode="aspectFit"></image>
+          <view wx:else class="photo-hold"><text class="photo-icon">▣</text><text class="photo-text">产品细节图</text></view>
           <text class="visual-tag">{{item.tag}}</text>
           <view class="pick-mark">{{selectedId === item.id ? '✓' : ''}}</view>
         </view>
