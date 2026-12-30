@@ -34,5 +34,8 @@ html = html.replace('/* SHELL_STYLE */', () => read(path.join(target, 'shell.css
   .replace('/* PREVIEW_DOCUMENT */', () => 'window.PREVIEW_DOCUMENT=' + json(inside) + ';')
   .replace('/* SHELL_CONTROLLER */', () => script(read(path.join(target, 'controller.js'))));
 fs.writeFileSync(path.join(target, 'index.html'), html);
+// 复制小程序静态图片，保证预览里的 /assets/... 路径可访问。
+const assets = path.join(mini, 'assets');
+if (fs.existsSync(assets)) { fs.rmSync(path.join(target, 'assets'), { recursive: true, force: true }); fs.cpSync(assets, path.join(target, 'assets'), { recursive: true }); }
 console.log('已生成自包含交互预览：' + path.join(target, 'index.html'));
 module.exports = { browserCSS };

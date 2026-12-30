@@ -1,6 +1,6 @@
 <view class="page home-page">
   <view wx:if="{{isDemo}}" class="demo-strip"><view class="demo-dot"></view><text>本机演示 · 价格 / 时段为样例，不收款、不形成真实预约</text></view>
-  <view class="brand-row between"><view class="row"><view class="brand-symbol">原</view><view><view class="brand-name">{{store.name || '原点创客空间'}}</view><view class="brand-caption">ORIGIN · MAKER SPACE</view></view></view><view class="opening-badge">筹备中</view></view>
+  <view class="brand-row between"><view class="row"><image class="brand-symbol brand-logo" src="/assets/brand/LOGo.jpg" mode="aspectFill" alt="原点创客空间"></image><view><view class="brand-name">{{store.name || '原点创客空间'}}</view><view class="brand-caption">ORIGIN · MAKER SPACE</view></view></view><view class="opening-badge">筹备中</view></view>
   <view class="hero">
     <view class="hero-kicker">HELLO, MAKER.</view><view class="hero-title"><view>留一点时间，</view><view>给你的想象力。</view></view><view class="hero-copy"><view>拼豆 · 3D 打印 · 激光造物</view><view>从灵感开始，带走自己的作品。</view></view>
     <view class="hero-art"><view class="art-orbit orbit-one"></view><view class="art-orbit orbit-two"></view><view class="bead-art"><view wx:for="{{beads}}" wx:key="index" class="bead bead-{{item.color}}"></view></view><view class="art-spark">✳</view><view class="art-caption">MADE BY YOU</view></view>
