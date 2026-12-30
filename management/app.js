@@ -17,7 +17,9 @@
     orders: ['全部订单', '集中处理体验预约、加工询价与团建活动。'],
     board: ['制作看板', '从接单到交付，用一张看板跟进每笔订单。'],
     seats: ['座位排期', '按日期查看全店余位，管理线下预约与人工占位。'],
-    equipment: ['设备排期', '按物理设备核对任务、工艺和操作员。']
+    equipment: ['设备排期', '按物理设备核对任务、工艺和操作员。'],
+    staff: ['排班表', '按周安排同事的班次，查看每天在店的人。'],
+    inventory: ['物料库存', '记录物料出入库，库存低于安全线时提醒补货。']
   };
   const state = { user: null, mode: '', view: 'overview', bootstrap: null, orders: [], blocks: [], slots: [], seatDate: '', selectedOrder: null, detailVersion: 0, generation: 0, seatVersion: 0, orderVersion: 0, pending: new Set(), loadedAt: null, csrfToken: '' };
 
@@ -189,6 +191,8 @@
   async function refresh() {
     await busy('refresh', $('refresh'), async () => {
       if (state.view === 'equipment') return mountEquipment();
+      if (state.view === 'staff') return mountStaff();
+      if (state.view === 'inventory') return mountInventory();
       await loadData();
       if (state.view === 'seats') await refreshSeats({ includeList: false });
     });
@@ -206,6 +210,8 @@
     if (changed || updateHash === false) window.AdminMotion.enterView(name);
     if (name === 'seats') refreshSeats({ includeList: true });
     if (name === 'equipment') mountEquipment();
+    if (name === 'staff') mountStaff();
+    if (name === 'inventory') mountInventory();
   }
   function renderBoard() {
     if (state.user && state.view === 'board') {
@@ -245,6 +251,18 @@
       if (!window.Equipment || typeof window.Equipment.mount !== 'function') throw new Error('设备排期组件尚未加载，请刷新页面。');
       await window.Equipment.mount($('equipment-root'), { call, user: state.user, mode: state.mode });
     } catch (error) { $('equipment-root').replaceChildren(empty(error.message)); }
+  }
+  async function mountStaff() {
+    try {
+      if (!window.WorkshopStaff || typeof window.WorkshopStaff.mount !== 'function') throw new Error('排班组件尚未加载，请刷新页面。');
+      await window.WorkshopStaff.mount($('staff-root'), { call, user: state.user });
+    } catch (error) { $('staff-root').replaceChildren(empty(error.message)); }
+  }
+  async function mountInventory() {
+    try {
+      if (!window.WorkshopInventory || typeof window.WorkshopInventory.mount !== 'function') throw new Error('物料组件尚未加载，请刷新页面。');
+      await window.WorkshopInventory.mount($('inventory-root'), { call, user: state.user });
+    } catch (error) { $('inventory-root').replaceChildren(empty(error.message)); }
   }
 
   function renderOverview() {

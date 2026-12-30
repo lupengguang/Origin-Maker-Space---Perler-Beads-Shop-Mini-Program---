@@ -160,7 +160,7 @@ test('demo customer orders arrive in management and quotes return; cookies never
 
 test('cloud startup is fail-closed for absent credentials/configuration and never seeds demo data', async () => {
   await assert.rejects(createStore({ mode: 'cloud', env: {} }), { code: 'CLOUD_CONFIG_MISSING' });
-  await assert.rejects(createManagementServer({ mode: 'cloud', env: {} }), { code: 'AUTH_CONFIG_INVALID' });
+  await assert.rejects(createManagementServer({ mode: 'cloud', env: { MANAGEMENT_USERS_FILE: path.join(os.tmpdir(), 'yuandian-absent-users-' + process.pid + '.json') } }), { code: 'AUTH_CONFIG_INVALID' });
   let writes = 0;
   const sdk = { init: () => ({ database: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: [] }), set: async () => { writes++; } }) }) }) }) };
   await assert.rejects(createStore({ mode: 'cloud', env: { CLOUDBASE_ENV_ID: 'test', CLOUDBASE_SECRET_ID: 'test', CLOUDBASE_SECRET_KEY: 'test' }, cloudSdk: sdk }), { code: 'CLOUD_STORE_UNCONFIGURED' });
@@ -220,4 +220,19 @@ test('a second desk cannot advance an order using a stale stage', async t => {
   const latest = ok(await staff.action('adminFindOrder', { id })).order;
   assert.equal(latest.status, 'processing');
   assert.equal(latest.paidCents, first.paidCents);
+});
+
+test('accounts can come from users.json next to the data file, including Chinese names', async t => {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'yuandian-users-test-'));
+  const dataFile = path.join(folder, 'store.json');
+  await fs.writeFile(path.join(folder, 'users.json'), JSON.stringify([{ username: '森钰科技', name: '森钰科技', role: 'owner', passwordHash: await hashPassword('123456') }]));
+  const app = await createManagementServer({ mode: 'demo', dataFile, env: {} });
+  const address = await app.listen(0);
+  t.after(async () => { await app.close(); await fs.rm(folder, { recursive: true, force: true }); });
+  const post = path => fetch(address.origin + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: address.origin }, body: JSON.stringify({ username: '森钰科技', password: '123456' }) });
+  const login = await post('/api/login');
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).user.name, '森钰科技');
+  const wrong = await fetch(address.origin + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: address.origin }, body: JSON.stringify({ username: '森钰科技', password: '654321' }) });
+  assert.equal(wrong.status, 401);
 });

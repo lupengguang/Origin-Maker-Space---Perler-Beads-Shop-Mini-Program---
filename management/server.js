@@ -13,13 +13,15 @@ const D = require('../cloudfunctions/shop/domain');
 const { COLLECTIONS: C } = require('../cloudfunctions/shop/adapters');
 const { createStore } = require('./store');
 const { EQUIPMENT_ACTIONS, createEquipmentService } = require('./equipment-store');
+const { STAFF_ACTIONS, createStaffService } = require('./staff-store');
+const { INVENTORY_ACTIONS, createInventoryService } = require('./inventory-store');
 const scrypt = promisify(crypto.scrypt);
 const SESSION_COOKIE = 'yuandian_management';
 const GUEST_COOKIE = 'yuandian_demo_guest';
 const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
-const ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'adminUpdate', 'adminBlock', 'adminUnblock', 'adminRecordRefund', ...EQUIPMENT_ACTIONS]);
+const ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'adminUpdate', 'adminBlock', 'adminUnblock', 'adminRecordRefund', ...EQUIPMENT_ACTIONS, ...STAFF_ACTIONS, ...INVENTORY_ACTIONS]);
 const CUSTOMER_ACTIONS = new Set(['bootstrap', 'createInquiry', 'createBooking', 'listOrders', 'getOrder', 'cancelOrder', 'availability']);
-const READ_ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'equipmentDay']);
+const READ_ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'equipmentDay', 'staffWeek', 'materialList']);
 const AUDIT_COLLECTION = 'shop_management_audit';
 function error(code, message, status = 400) { const value = new Error(message); value.code = code; value.status = status; return value; }
 // 打包成独立可执行文件后，程序目录只读，数据需要放到可写位置；开发时仍读写 management/data。
@@ -50,7 +52,7 @@ function parseHash(value) {
   const [, salt, key] = value.split(':'); return { salt: Buffer.from(salt, 'hex'), key: Buffer.from(key, 'hex') };
 }
 async function hashPassword(password) {
-  if (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 256) throw error('PASSWORD_INVALID', '密码请使用至少 12 个字符且不超过 256 字节');
+  if (typeof password !== 'string' || password.length < 6 || Buffer.byteLength(password) > 256) throw error('PASSWORD_INVALID', '密码请使用至少 6 位且不超过 256 字节');
   const salt = crypto.randomBytes(16), key = await scrypt(password, salt, 64, SCRYPT_OPTIONS);
   return `scrypt-v1:${salt.toString('hex')}:${key.toString('hex')}`;
 }
@@ -63,11 +65,21 @@ function usersFromConfig(value, mode) {
   if (!Array.isArray(users) || users.length > 30 || (mode === 'cloud' && !users.length)) throw error('AUTH_CONFIG_INVALID', '正式云模式必须配置服务端账号，最多 30 个；未启动', 500);
   const names = new Set();
   return users.map(item => {
-    if (!item || typeof item.username !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(item.username) || names.has(item.username) ||
+    // 账号可以写中文店名，登录页直接输入即可；显示名与账号分开保存。
+    if (!item || typeof item.username !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N}_.-]{0,31}$/u.test(item.username) || names.has(item.username) ||
       !['owner', 'staff'].includes(item.role) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 40 || /[\u0000-\u001f]/.test(item.name)) throw error('AUTH_CONFIG_INVALID', '服务端账号名称、角色或重复账号配置不正确', 500);
     names.add(item.username);
     return { username: item.username, name: item.name.trim(), role: item.role, passwordHash: item.passwordHash, hash: parseHash(item.passwordHash) };
   });
+}
+// 账号可以写在数据目录的 users.json 里，双击 exe 启动时无需再设环境变量。
+function usersFromFile(env, dataFile) {
+  if (env.MANAGEMENT_USERS_JSON) return env.MANAGEMENT_USERS_JSON;
+  const file = env.MANAGEMENT_USERS_FILE || path.join(path.dirname(path.resolve(dataFile)), 'users.json');
+  let encoded;
+  try { encoded = syncFs.readFileSync(file, 'utf8'); } catch (_) { return []; }
+  try { return JSON.parse(encoded); }
+  catch (_) { throw error('AUTH_CONFIG_INVALID', '账号文件 ' + file + ' 不是合法 JSON，后台未启动', 500); }
 }
 function cookies(request) {
   const result = Object.create(null);
@@ -117,7 +129,8 @@ async function createManagementServer(options = {}) {
   if (Number(process.versions.node.split('.')[0]) < 22) throw error('NODE_VERSION', '请使用 Node.js 22 或更新版本', 500);
   const env = options.env || process.env, mode = options.mode || env.MANAGEMENT_MODE || 'demo';
   if (!['demo', 'cloud'].includes(mode)) throw error('CONFIG_ERROR', 'MANAGEMENT_MODE 只能为 demo 或 cloud', 500);
-  const users = usersFromConfig(options.users === undefined ? env.MANAGEMENT_USERS_JSON : options.users, mode);
+  const dataFile = options.dataFile || env.MANAGEMENT_DATA_FILE || defaultDataFile();
+  const users = usersFromConfig(options.users === undefined ? usersFromFile(env, dataFile) : options.users, mode);
   const demoUsers = ['owner', 'staff'].map(role => ({ username: 'demo-' + role, name: role === 'owner' ? '演示店主' : '演示店员', role }));
   const now = options.now || Date.now;
   const configuredOrigin = options.origin || env.MANAGEMENT_ORIGIN || '';
@@ -126,9 +139,11 @@ async function createManagementServer(options = {}) {
     throw error('HTTPS_CONFIG_REQUIRED', '真实云模式必须配置 HTTPS 的 MANAGEMENT_ORIGIN，并启用 Secure 会话 Cookie', 500);
   }
   const secureCookie = options.secureCookie === undefined ? mode === 'cloud' || env.MANAGEMENT_COOKIE_SECURE === 'true' : options.secureCookie;
-  const adapter = options.adapter || await createStore({ mode, env, dataFile: options.dataFile || env.MANAGEMENT_DATA_FILE || defaultDataFile(), cloudSdk: options.cloudSdk, now: new Date(now()) });
+  const adapter = options.adapter || await createStore({ mode, env, dataFile, cloudSdk: options.cloudSdk, now: new Date(now()) });
   const service = createShopService({ adapter, adminOpenids: [...users, ...demoUsers].map(userId), now: () => new Date(now()) });
   const equipment = options.equipmentHandler || createEquipmentService(adapter, now);
+  const staff = options.staffHandler || createStaffService(adapter, now, [...users, ...demoUsers]);
+  const inventory = options.inventoryHandler || createInventoryService(adapter, now);
   const sessions = new Map();
   const loginLimit = limiter(options.loginLimit || 5, 15 * 60000, now);
   const ipLoginLimit = limiter(40, 15 * 60000, now);
@@ -138,6 +153,8 @@ async function createManagementServer(options = {}) {
     '/style.css': ['style.css', 'text/css; charset=utf-8'], '/equipment.js': ['equipment.js', 'application/javascript; charset=utf-8'], '/equipment.css': ['equipment.css', 'text/css; charset=utf-8'],
     '/board.js': ['board.js', 'application/javascript; charset=utf-8'], '/board.css': ['board.css', 'text/css; charset=utf-8'],
     '/motion.js': ['motion.js', 'application/javascript; charset=utf-8'], '/motion.css': ['motion.css', 'text/css; charset=utf-8'],
+    '/staff.js': ['staff.js', 'application/javascript; charset=utf-8'], '/staff.css': ['staff.css', 'text/css; charset=utf-8'],
+    '/inventory.js': ['inventory.js', 'application/javascript; charset=utf-8'], '/inventory.css': ['inventory.css', 'text/css; charset=utf-8'],
     ...(mode === 'demo' ? { '/customer': ['customer.html', 'text/html; charset=utf-8'], '/customer.js': ['customer.js', 'application/javascript; charset=utf-8'] } : {}) });
   const staticDir = options.staticDir || __dirname;
   let origin = configuredOrigin, closed = false;
@@ -265,6 +282,8 @@ async function createManagementServer(options = {}) {
     }
     if (action === 'adminSeatDay') return { ok: true, data: await seatDay(adapter, payload, now) };
     if (EQUIPMENT_ACTIONS.includes(action)) return { ok: true, data: await equipment(action, payload, publicUser(user)) };
+    if (STAFF_ACTIONS.has(action)) return { ok: true, data: await staff(action, payload, publicUser(user)) };
+    if (INVENTORY_ACTIONS.has(action)) return { ok: true, data: await inventory(action, payload, publicUser(user)) };
     return service.dispatch({ action, payload }, { openid: userId(user) });
   }
   const server = http.createServer(async (request, response) => {

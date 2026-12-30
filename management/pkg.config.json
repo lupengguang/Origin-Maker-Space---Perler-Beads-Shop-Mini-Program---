@@ -11,6 +11,10 @@
     "board.js",
     "motion.css",
     "motion.js",
+    "staff.css",
+    "staff.js",
+    "inventory.css",
+    "inventory.js",
     "customer.html",
     "customer.js"
   ],
