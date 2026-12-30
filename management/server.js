@@ -22,6 +22,10 @@ const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'adminUpdate', 'adminBlock', 'adminUnblock', 'adminRecordRefund', ...EQUIPMENT_ACTIONS, ...STAFF_ACTIONS, ...INVENTORY_ACTIONS]);
 const CUSTOMER_ACTIONS = new Set(['bootstrap', 'createInquiry', 'createBooking', 'listOrders', 'getOrder', 'cancelOrder', 'availability']);
 const READ_ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'equipmentDay', 'staffWeek', 'materialList']);
+// 顾客侧提交或取消预约时，服务端主动推送，工作台实时刷新。
+const CUSTOMER_ORDER_ACTIONS = new Set(['createBooking', 'createInquiry', 'cancelOrder']);
+// 后台改动订单后同样推送，多个同事窗口保持一致。
+const MANAGEMENT_ORDER_ACTIONS = new Set(['adminUpdate', 'adminRecordRefund', 'adminBlock', 'adminUnblock']);
 const AUDIT_COLLECTION = 'shop_management_audit';
 function error(code, message, status = 400) { const value = new Error(message); value.code = code; value.status = status; return value; }
 // 打包成独立可执行文件后，程序目录只读，数据需要放到可写位置；开发时仍读写 management/data。
@@ -156,6 +160,7 @@ async function createManagementServer(options = {}) {
     '/motion.js': ['motion.js', 'application/javascript; charset=utf-8'], '/motion.css': ['motion.css', 'text/css; charset=utf-8'],
     '/staff.js': ['staff.js', 'application/javascript; charset=utf-8'], '/staff.css': ['staff.css', 'text/css; charset=utf-8'],
     '/inventory.js': ['inventory.js', 'application/javascript; charset=utf-8'], '/inventory.css': ['inventory.css', 'text/css; charset=utf-8'],
+    '/appointments.js': ['appointments.js', 'application/javascript; charset=utf-8'], '/appointments.css': ['appointments.css', 'text/css; charset=utf-8'],
     ...(mode === 'demo' ? { '/customer': ['customer.html', 'text/html; charset=utf-8'], '/customer.js': ['customer.js', 'application/javascript; charset=utf-8'] } : {}) });
   const staticDir = options.staticDir || __dirname;
   let origin = configuredOrigin, closed = false;
@@ -372,7 +377,10 @@ async function createManagementServer(options = {}) {
         const openid = await guest(request, response, false);
         if (!CUSTOMER_ACTIONS.has(input.action)) throw error('ACTION_FORBIDDEN', '顾客联调入口不允许此操作', 403);
         const payload = input.payload === undefined ? {} : D.object(input.payload);
-        return send(response, 200, await service.dispatch({ action: input.action, payload }, { openid }));
+        const result = await service.dispatch({ action: input.action, payload }, { openid });
+        // 顾客提交预约后立刻推给已登录的工作台，页面无需刷新。
+        if (result?.ok && CUSTOMER_ORDER_ACTIONS.has(input.action)) broadcast('orders', { action: input.action, id: result.data?.order?.id || null, status: result.data?.order?.status || null });
+        return send(response, 200, result);
       }
       const current = session(request);
       if (!current) throw error('LOGIN_REQUIRED', '请先登录门店后台', 401);
@@ -396,6 +404,8 @@ async function createManagementServer(options = {}) {
         try { await adapter.set(AUDIT_COLLECTION, audit.id, { ...audit, status: result.ok ? 'completed' : 'rejected', errorCode: result.error?.code || null }); }
         catch (_) { console.error('management audit completion failed', { id: audit.id }); }
       }
+      // 后台改了订单后也推一次，其他同事的窗口会同步刷新。
+      if (result?.ok && MANAGEMENT_ORDER_ACTIONS.has(input.action)) broadcast('orders', { action: input.action, id: result.data?.order?.id || null, status: result.data?.order?.status || null });
       return send(response, 200, result);
     } catch (failure) {
       if (response.writableEnded) return;

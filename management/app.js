@@ -15,6 +15,7 @@
   const VIEW_INFO = {
     overview: ['今日总览', '查看今天的到店安排和需要处理的订单。'],
     orders: ['全部订单', '集中处理体验预约、加工询价与团建活动。'],
+    appointments: ['客户预约', '顾客提交的到店预约，实时同步，按日期排列。'],
     board: ['制作看板', '从接单到交付，用一张看板跟进每笔订单。'],
     seats: ['座位排期', '按日期查看全店余位，管理线下预约与人工占位。'],
     equipment: ['设备排期', '按物理设备核对任务、工艺和操作员。'],
@@ -176,7 +177,7 @@
   function acceptOrders(data) {
     if (!data || !Array.isArray(data.orders) || !Array.isArray(data.blocks)) throw new Error('订单或占位数据格式异常，请稍后重试。');
     state.orders = data.orders.slice(0, 100); state.blocks = data.blocks.slice(0, 100);
-    updateSnapshot(); renderOverview(); renderOrders(); renderBlocks(); renderBoard();
+    updateSnapshot(); renderOverview(); renderOrders(); renderBlocks(); renderBoard(); renderAppointments();
   }
   async function loadData() {
     if (!state.user) return;
@@ -207,6 +208,7 @@
     document.title = VIEW_INFO[name][0] + ' · 原点创客空间';
     if (updateHash !== false && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
     if (name === 'board') renderBoard();
+    if (name === 'appointments') renderAppointments();
     if (changed || updateHash === false) window.AdminMotion.enterView(name);
     if (name === 'seats') refreshSeats({ includeList: true });
     if (name === 'equipment') mountEquipment();
@@ -217,6 +219,17 @@
     if (state.user && state.view === 'board') {
       window.OrderBoard.render($('board-root'), { orders: state.orders, openOrder, move: moveOnBoard });
     }
+  }
+  function renderAppointments() {
+    if (!state.user) return;
+    const pending = state.orders.filter(order => order.type === 'booking' && ['submitted', 'pending_review', 'pending_payment', 'quoted'].includes(order.status)).length;
+    $('nav-appointment-count').textContent = String(pending);
+    if (state.view !== 'appointments') return;
+    const root = $('appointments-root');
+    try {
+      if (!window.WorkshopAppointments || typeof window.WorkshopAppointments.render !== 'function') throw new Error('客户预约组件尚未加载，请刷新页面。');
+      window.WorkshopAppointments.render(root, { orders: state.orders, updatedAt: state.loadedAt });
+    } catch (error) { root.replaceChildren(empty(error.message)); }
   }
   async function moveOnBoard(id, from, to) {
     if (!state.user || $('confirm-dialog').open || state.pending.has('board-' + id)) return false;

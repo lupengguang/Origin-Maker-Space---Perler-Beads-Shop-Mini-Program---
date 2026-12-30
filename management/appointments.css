@@ -1,0 +1,42 @@
+/* 客户预约板块：统计条、筛选与预约卡片 */
+.ap-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.ap-metrics { display: grid; grid-template-columns: repeat(4, minmax(96px, 1fr)); gap: 10px; flex: 1 1 380px; }
+.ap-metric { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.ap-metric span { font-size: 12px; color: var(--muted); }
+.ap-metric strong { font-size: 20px; color: var(--ink); font-weight: 600; }
+.ap-metric.is-green { background: var(--green-soft); border-color: #d7e4d3; }
+.ap-metric.is-green strong { color: var(--green); }
+.ap-metric.is-orange { background: #fdf4ec; border-color: #ecdbc7; }
+.ap-metric.is-orange strong { color: #9a6a33; }
+.ap-live { font-size: 12px; color: var(--muted); padding-top: 6px; white-space: nowrap; }
+.ap-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.ap-filter { border: 1px solid var(--line); background: var(--paper); color: var(--muted); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+.ap-filter:hover { border-color: var(--green); color: var(--ink); }
+.ap-filter.is-active { background: var(--green); border-color: var(--green); color: #fff; }
+.ap-list { display: flex; flex-direction: column; gap: 10px; }
+.ap-group { margin: 14px 0 2px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+.ap-group:first-child { margin-top: 0; }
+.ap-group.is-today { color: var(--green); }
+.ap-card { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); padding: 12px 14px; display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.ap-card:hover { border-color: #d9e2d5; }
+.ap-card-head { display: flex; align-items: center; gap: 10px; min-width: 176px; }
+.ap-when { display: flex; flex-direction: column; gap: 2px; }
+.ap-when strong { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ap-when span { font-size: 11px; color: var(--muted); }
+.ap-body { flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; }
+.ap-service { font-size: 14px; color: var(--ink); }
+.ap-contact { font-size: 13px; color: var(--ink); }
+.ap-name { font-weight: 600; }
+.ap-phone { color: var(--green); text-decoration: none; font-variant-numeric: tabular-nums; }
+.ap-phone:hover { text-decoration: underline; }
+.ap-dot { color: var(--muted); }
+.ap-people { color: var(--muted); font-size: 12px; }
+.ap-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+@media (max-width: 900px) {
+  .ap-metrics { grid-template-columns: repeat(2, minmax(96px, 1fr)); }
+  .ap-live { padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .ap-card-head { min-width: 100%; }
+  .ap-metrics { grid-template-columns: 1fr 1fr; }
+}
