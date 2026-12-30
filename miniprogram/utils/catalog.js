@@ -18,17 +18,17 @@ const SERVICES = [
 
 // 拼豆价目：来自门店价目表（2026-12），image 预留作品/场景图位置，后续补图即可。
 const PRODUCTS = [
-  { id: 'wd-full', serviceId: 'bead', group: 'weekday', tone: 'sun', name: '工作日单人全天', tag: '全天不限时', priceCents: 9900, meta: '单人 · 全天', image: '/assets/products/工作日担任全天.webp' },
-  { id: 'wd-full-student', serviceId: 'bead', group: 'weekday', tone: 'sun', name: '工作日大学生单人全天', tag: '学生价', priceCents: 8900, meta: '单人 · 全天 · 凭学生证', image: '/assets/products/工作日大学生单人全天.webp' },
-  { id: 'wd-hour', serviceId: 'bead', group: 'weekday', tone: 'mint', name: '工作日一小时', tag: '1 小时', priceCents: 3990, meta: '单人 · 1 小时', image: '/assets/products/工作日一小时.webp' },
-  { id: 'wd-hour-student', serviceId: 'bead', group: 'weekday', tone: 'mint', name: '工作日大学生一小时', tag: '学生价', priceCents: 2990, meta: '单人 · 1 小时 · 凭学生证', image: '/assets/products/工作日大学生一小时.webp' },
-  { id: 'wd-double', serviceId: 'bead', group: 'weekday', tone: 'sky', coversPeople: 2, name: '工作日双人一小时 / 单人两小时', tag: '双人 / 两小时', priceCents: 6580, meta: '2 人 1 小时 或 1 人 2 小时，按份计价', image: '/assets/products/工作日双人一小或单人俩小时.webp' },
+  { id: 'wd-full', serviceId: 'bead', group: 'weekday', tone: 'sun', name: '工作日单人全天', tag: '全天不限时', priceCents: 9900, meta: '单人 · 全天', image: '/assets/products/工作日担任全天.jpg' },
+  { id: 'wd-full-student', serviceId: 'bead', group: 'weekday', tone: 'sun', name: '工作日大学生单人全天', tag: '学生价', priceCents: 8900, meta: '单人 · 全天 · 凭学生证', image: '/assets/products/工作日大学生单人全天.jpg' },
+  { id: 'wd-hour', serviceId: 'bead', group: 'weekday', tone: 'mint', name: '工作日一小时', tag: '1 小时', priceCents: 3990, meta: '单人 · 1 小时', image: '/assets/products/工作日一小时.jpg' },
+  { id: 'wd-hour-student', serviceId: 'bead', group: 'weekday', tone: 'mint', name: '工作日大学生一小时', tag: '学生价', priceCents: 2990, meta: '单人 · 1 小时 · 凭学生证', image: '/assets/products/工作日大学生一小时.jpg' },
+  { id: 'wd-double', serviceId: 'bead', group: 'weekday', tone: 'sky', coversPeople: 2, name: '工作日双人一小时 / 单人两小时', tag: '双人 / 两小时', priceCents: 6580, meta: '2 人 1 小时 或 1 人 2 小时，按份计价', image: '/assets/products/工作日双人一小或单人俩小时.jpg' },
   { id: 'wd-board', serviceId: 'bead', group: 'weekday', tone: 'sky', name: '工作日按豆板定价小板不限时', tag: '按板计价', priceCents: 4680, meta: '小板 · 不限时', image: '' },
-  { id: 'hd-full', serviceId: 'bead', group: 'holiday', tone: 'peach', name: '节假日单人全天', tag: '全天不限时', priceCents: 11900, meta: '单人 · 全天', image: '/assets/products/节假日单人全天.webp' },
-  { id: 'hd-full-student', serviceId: 'bead', group: 'holiday', tone: 'peach', name: '节假日大学生单人全天', tag: '学生价', priceCents: 10900, meta: '单人 · 全天 · 凭学生证', image: '/assets/products/节假日大学生单人全天.webp' },
-  { id: 'hd-hour', serviceId: 'bead', group: 'holiday', tone: 'pink', name: '节假日一小时', tag: '1 小时', priceCents: 4680, meta: '单人 · 1 小时', image: '/assets/products/节假日一小时.webp' },
-  { id: 'hd-hour-student', serviceId: 'bead', group: 'holiday', tone: 'pink', name: '节假日大学生一小时', tag: '学生价', priceCents: 3680, meta: '单人 · 1 小时 · 凭学生证', image: '/assets/products/节假日大学生一小时.webp' },
-  { id: 'hd-double', serviceId: 'bead', group: 'holiday', tone: 'night', coversPeople: 2, name: '节假日双人一小时 / 单人两小时', tag: '双人 / 两小时', priceCents: 9680, meta: '2 人 1 小时 或 1 人 2 小时，按份计价', image: '/assets/products/节假日双人一小时或单人俩小时.webp' },
+  { id: 'hd-full', serviceId: 'bead', group: 'holiday', tone: 'peach', name: '节假日单人全天', tag: '全天不限时', priceCents: 11900, meta: '单人 · 全天', image: '/assets/products/节假日单人全天.jpg' },
+  { id: 'hd-full-student', serviceId: 'bead', group: 'holiday', tone: 'peach', name: '节假日大学生单人全天', tag: '学生价', priceCents: 10900, meta: '单人 · 全天 · 凭学生证', image: '/assets/products/节假日大学生单人全天.jpg' },
+  { id: 'hd-hour', serviceId: 'bead', group: 'holiday', tone: 'pink', name: '节假日一小时', tag: '1 小时', priceCents: 4680, meta: '单人 · 1 小时', image: '/assets/products/节假日一小时.jpg' },
+  { id: 'hd-hour-student', serviceId: 'bead', group: 'holiday', tone: 'pink', name: '节假日大学生一小时', tag: '学生价', priceCents: 3680, meta: '单人 · 1 小时 · 凭学生证', image: '/assets/products/节假日大学生一小时.jpg' },
+  { id: 'hd-double', serviceId: 'bead', group: 'holiday', tone: 'night', coversPeople: 2, name: '节假日双人一小时 / 单人两小时', tag: '双人 / 两小时', priceCents: 9680, meta: '2 人 1 小时 或 1 人 2 小时，按份计价', image: '/assets/products/节假日双人一小时或单人俩小时.jpg' },
   { id: 'hd-board', serviceId: 'bead', group: 'holiday', tone: 'night', name: '节假日按豆板定价小板不限时', tag: '按板计价', priceCents: 5680, meta: '小板 · 不限时', image: '' },
   { id: 'half-hour', serviceId: 'bead', group: 'extra', tone: 'mint', name: '半小时体验', tag: '入门试玩', priceCents: 990, meta: '单人 · 30 分钟', image: '' },
   { id: 'ironing', serviceId: 'bead', group: 'extra', tone: 'sun', name: '单独代烫', tag: '普通 10 / 特殊 15', priceCents: 1000, meta: '普通烫 ¥10 · 特殊烫 ¥15', image: '' }
