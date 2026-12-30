@@ -1,5 +1,5 @@
 const api = require('../../utils/api');
-const { formatOrder, money, message } = require('../../utils/format');
+const { formatOrder, message } = require('../../utils/format');
 
 function countdownText(milliseconds) {
   const total = Math.max(0, Math.floor(milliseconds / 1000));
@@ -20,10 +20,8 @@ Page({
       const { order } = await api.call('getOrder', { id: this._id });
       const formatted = formatOrder(order);
       const people = Number(order.people) || 1;
-      const unit = typeof order.amountCents === 'number' ? order.amountCents / people : null;
       const detail = [
         { label: '预约项目', value: formatted.title },
-        { label: '单价', value: unit === null ? '待门店确认' : '¥' + money(unit) + ' / 人' },
         { label: '人数', value: people + ' 人' },
         { label: '到店时间', value: formatted.dateText },
         { label: '联系人', value: order.contact ? order.contact.name + ' · ' + order.contact.phone : '待补充' }

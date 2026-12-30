@@ -47,7 +47,7 @@ async function available() {
 async function call(action, payload) {
   if (action === 'createBooking') {
     const body = await http('POST', '/api/preview/order', {
-      productId: payload.productId || '', productName: payload.productName || '', unitPriceCents: payload.unitPriceCents,
+      productId: payload.productId || '', productName: payload.productName || '', unitPriceCents: payload.unitPriceCents, portions: payload.portions,
       date: payload.date, slotId: payload.slotId, people: payload.people,
       contact: payload.contact, acceptedTerms: payload.acceptedTerms
     });

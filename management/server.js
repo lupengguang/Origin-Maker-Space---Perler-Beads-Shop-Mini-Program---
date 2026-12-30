@@ -222,10 +222,11 @@ async function createManagementServer(options = {}) {
     const productId = typeof input.productId === 'string' ? input.productId.slice(0, 40) : '';
     const productName = typeof input.productName === 'string' ? input.productName.slice(0, 60) : '';
     const unit = Number.isSafeInteger(input.unitPriceCents) && input.unitPriceCents > 0 ? input.unitPriceCents : null;
+    const portions = Number.isInteger(input.portions) && input.portions > 0 && input.portions <= 8 ? input.portions : null;
     const created = await service.dispatch({ action: 'createBooking', payload: { serviceId: 'bead', date, slotId, people, contact: { name, phone }, acceptedTerms: true, requestId: 'preview-' + crypto.randomUUID() } }, { openid: PREVIEW_OWNER });
     if (!created.ok) throw error(created.error && created.error.code || 'BOOKING_FAILED', created.error && created.error.message || '预约未完成', 400);
     const stored = await adapter.get(C.orders, created.data.order.id);
-    const amountCents = unit === null ? stored.amountCents : unit * people;
+    const amountCents = unit === null ? stored.amountCents : unit * (portions || people);
     const timestamp = new Date(now()).toISOString();
     const order = Object.assign({}, stored, {
       ownerOpenid: PREVIEW_OWNER, source: 'preview', productId, productName,

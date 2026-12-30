@@ -1,8 +1,9 @@
 const api = require('../../utils/api');
 const { money, price, dates, message, requestId } = require('../../utils/format');
+const { PRODUCT_GROUPS } = require('../../utils/catalog');
 
 Page({
-  data: { isDemo: api.isDemo, loading: true, slotsLoading: false, submitting: false, error: '', services: [], products: [], selectedProduct: {}, productId: '', dates: dates(14), serviceIndex: 0, selectedService: {}, selectedDate: dates(1)[0].value, dateAnchor: '', slots: [], slotId: '', people: 1, maxPeople: 1, name: '', phone: '', accepted: false, totalText: '待确认', hasPrice: false },
+  data: { isDemo: api.isDemo, loading: true, slotsLoading: false, submitting: false, error: '', services: [], products: [], productGroups: [], selectedProduct: {}, productId: '', dates: dates(14), serviceIndex: 0, selectedService: {}, selectedDate: dates(1)[0].value, dateAnchor: '', slots: [], slotId: '', people: 1, maxPeople: 1, name: '', phone: '', accepted: false, totalText: '待确认', hasPrice: false },
   onLoad() { this.load(); },
   onShow() {
     const serviceId = getApp().globalData.selectedServiceId;
@@ -15,11 +16,12 @@ Page({
     try {
       const { services, store, products } = await api.call('bootstrap');
       const list = (services || []).map(item => Object.assign({}, item, { priceText: money(item.priceCents), hasPrice: typeof item.priceCents === 'number' }));
-      const productList = (products || []).map(item => Object.assign({}, item, { priceText: price(item.priceCents), originalPriceText: price(item.originalPriceCents) }));
+      const productList = (products || []).map(item => Object.assign({}, item, { priceText: price(item.priceCents) }));
+      const productGroups = PRODUCT_GROUPS.map(group => Object.assign({}, group, { items: productList.filter(item => item.group === group.key) })).filter(group => group.items.length);
       const wanted = getApp().globalData.selectedServiceId;
       const index = Math.max(0, list.findIndex(s => s.id === wanted));
       getApp().globalData.selectedServiceId = '';
-      this.setData({ services: list, products: productList, store: store || {} });
+      this.setData({ services: list, products: productList, productGroups, store: store || {} });
       if (list.length) await this.setService(index); else this.setData({ error: '暂无可预约体验，请稍后再来' });
       if (getApp().globalData.selectedProductId) { const id = getApp().globalData.selectedProductId; getApp().globalData.selectedProductId = ''; this.applyProduct(id); }
     } catch (error) { this.setData({ error: message(error) }); }
@@ -54,7 +56,7 @@ Page({
   chooseDate(event) { const date = event.currentTarget.dataset.date; this.setData({ selectedDate: date, slotId: '' }); this.focusDate(date); this.loadSlots(); },
   chooseSlot(event) { const slot = this.data.slots.find(s => s.id === event.currentTarget.dataset.id); if (slot && slot.enabled) this.setData({ slotId: slot.id }); },
   changePeople(event) { const people = Math.max(1, Math.min(this.data.maxPeople, this.data.people + Number(event.currentTarget.dataset.delta))); if (people !== this.data.people) { this.setData({ people, slotId: '' }); this.updateTotal(); this.loadSlots(); } },
-  updateTotal() { const product = this.data.selectedProduct; const unit = product.id ? product.priceCents : this.data.selectedService.priceCents; this.setData({ totalText: typeof unit === 'number' && Number.isFinite(unit) ? money(unit * this.data.people) : '待确认' }); },
+  updateTotal() { const product = this.data.selectedProduct; const unit = product.id ? product.priceCents : this.data.selectedService.priceCents; const portions = Math.max(1, Math.ceil(this.data.people / (Number(product.coversPeople) || 1))); this.setData({ totalText: typeof unit === 'number' && Number.isFinite(unit) ? money(unit * portions) : '待确认' }); },
   async loadSlots() {
     if (!this.data.selectedService.id) return;
     const sequence = (this._slotSequence || 0) + 1; this._slotSequence = sequence;
@@ -73,7 +75,8 @@ Page({
     if (!this.data.accepted) return wx.showToast({ title: '请先阅读并同意须知', icon: 'none' });
     const product = this.data.selectedProduct;
     const unit = product.id ? product.priceCents : this.data.selectedService.priceCents;
-    const payload = { serviceId: this.data.selectedService.id, productId: this.data.productId || '', productName: product.id ? product.name : '', unitPriceCents: typeof unit === 'number' ? unit : 0, date: this.data.selectedDate, slotId: this.data.slotId, people: this.data.people, contact: { name: this.data.name.trim(), phone: this.data.phone }, acceptedTerms: true };
+    const portions = Math.max(1, Math.ceil(this.data.people / (Number(product.coversPeople) || 1)));
+    const payload = { serviceId: this.data.selectedService.id, productId: this.data.productId || '', productName: product.id ? product.name : '', unitPriceCents: typeof unit === 'number' ? unit : 0, portions, date: this.data.selectedDate, slotId: this.data.slotId, people: this.data.people, contact: { name: this.data.name.trim(), phone: this.data.phone }, acceptedTerms: true };
     const key = JSON.stringify(payload); if (key !== this._requestKey) { this._requestKey = key; this._requestId = requestId('booking'); }
     payload.requestId = this._requestId;
     this.setData({ submitting: true, error: '' });
