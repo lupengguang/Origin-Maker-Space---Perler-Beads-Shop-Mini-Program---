@@ -561,15 +561,51 @@
     root.replaceChildren();
     (state.customers || []).forEach(item => {
       const row = element('div', '', 'customer-item');
-      const main = element('div');
+      const main = element('div', '', 'cu-main');
       main.append(
         element('strong', item.name || '未命名顾客'),
         element('p', (item.phone || '未填手机号') + ' · ' + (item.loginType === 'phone' ? '手机号登录' : '微信登录'), 'cell-sub'),
-        element('p', '注册 ' + timeLabel(item.createdAt, true) + (item.lastLoginAt ? ' · 最近登录 ' + timeLabel(item.lastLoginAt, true) : ''), 'cell-sub')
+        element('p', '注册 ' + timeLabel(item.createdAt, true) + (item.lastLoginAt ? ' · 最近登录 ' + timeLabel(item.lastLoginAt, true) : '') + (item.loginCount ? ' · 共 ' + item.loginCount + ' 次' : ''), 'cell-sub')
       );
-      row.append(main); root.append(row);
+      if ((item.tags || []).length) {
+        const tags = element('div', '', 'cu-tags');
+        for (const tag of item.tags) tags.append(element('span', tag, 'cu-tag'));
+        main.append(tags);
+      }
+      if (item.note) main.append(element('p', item.note, 'cu-note'));
+      const actions = element('div', '', 'cu-row-actions');
+      actions.append(button('标注', 'button button-white cu-mini', () => openCustomerEditor(row, item)));
+      row.append(main, actions);
+      root.append(row);
     });
     if (!(state.customers || []).length) root.append(empty('还没有顾客登录记录。'));
+  }
+  function openCustomerEditor(row, item) {
+    if (row.querySelector('.cu-editor')) return;
+    const box = element('div', '', 'cu-editor');
+    const noteField = element('label', '', 'cu-field');
+    const noteInput = element('input'); noteInput.type = 'text'; noteInput.maxLength = 80;
+    noteInput.value = item.note || ''; noteInput.placeholder = '备注，例如：常做拼豆、需要发票';
+    noteField.append(element('span', '备注'), noteInput);
+    const tagField = element('label', '', 'cu-field');
+    const tagInput = element('input'); tagInput.type = 'text'; tagInput.maxLength = 60;
+    tagInput.value = (item.tags || []).join('，'); tagInput.placeholder = '标签用逗号分隔，最多 5 个';
+    tagField.append(element('span', '标签'), tagInput);
+    const status = element('p', '', 'inline-status'); status.setAttribute('role', 'status');
+    const save = button('保存', 'button button-primary', async () => {
+      save.disabled = true; status.classList.remove('error'); status.textContent = '正在保存…';
+      try {
+        const tags = tagInput.value.split(/[,，\s]+/).map(tag => tag.trim()).filter(Boolean);
+        await call('customerAnnotate', { id: item.id, note: noteInput.value.trim(), tags });
+        await loadCustomers();
+        toast('已保存 ' + (item.name || '客户') + ' 的标注');
+      } catch (error) { status.classList.add('error'); status.textContent = error.message; save.disabled = false; }
+    });
+    const cancel = button('取消', 'button button-quiet', () => box.remove());
+    const buttons = element('div', '', 'cu-editor-actions'); buttons.append(save, cancel);
+    box.append(noteField, tagField, buttons, status);
+    row.append(box);
+    noteInput.focus();
   }
 
   window.Management = { call, refresh, navigate: setView };

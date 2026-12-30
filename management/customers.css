@@ -1,0 +1,19 @@
+/* 注册客户：后台标注用的标签、备注与编辑器（列表主体沿用 style.css 的 .customer-item） */
+.customer-item { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.cu-main { flex: 1 1 240px; min-width: 0; }
+.cu-row-actions { margin-left: auto; display: flex; gap: 8px; }
+.cu-mini { padding: 5px 10px; font-size: 12px; }
+.cu-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.cu-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--green-soft); color: var(--green); }
+.cu-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.cu-editor { flex: 1 1 100%; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(200px, 1fr) auto; gap: 10px; align-items: end;
+  margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.cu-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.cu-field input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--ink); background: var(--paper); }
+.cu-field input:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.cu-editor-actions { display: flex; gap: 8px; }
+.cu-editor .inline-status { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 860px) {
+  .cu-editor { grid-template-columns: 1fr; }
+  .cu-row-actions { margin-left: 0; }
+}

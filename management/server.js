@@ -19,7 +19,7 @@ const scrypt = promisify(crypto.scrypt);
 const SESSION_COOKIE = 'yuandian_management';
 const GUEST_COOKIE = 'yuandian_demo_guest';
 const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
-const ACTIONS = new Set(['adminList', 'adminFindOrder', 'adminCustomers', 'bootstrap', 'availability', 'adminSeatDay', 'adminUpdate', 'adminBlock', 'adminUnblock', 'adminRecordRefund', ...EQUIPMENT_ACTIONS, ...STAFF_ACTIONS, ...INVENTORY_ACTIONS]);
+const ACTIONS = new Set(['adminList', 'adminFindOrder', 'adminCustomers', 'customerAnnotate', 'bootstrap', 'availability', 'adminSeatDay', 'adminUpdate', 'adminBlock', 'adminUnblock', 'adminRecordRefund', ...EQUIPMENT_ACTIONS, ...STAFF_ACTIONS, ...INVENTORY_ACTIONS]);
 const CUSTOMER_ACTIONS = new Set(['bootstrap', 'createInquiry', 'createBooking', 'listOrders', 'getOrder', 'cancelOrder', 'availability']);
 const READ_ACTIONS = new Set(['adminList', 'adminFindOrder', 'adminCustomers', 'bootstrap', 'availability', 'adminSeatDay', 'equipmentDay', 'staffWeek', 'materialList']);
 // 顾客侧提交或取消预约时，服务端主动推送，工作台实时刷新。
@@ -28,6 +28,20 @@ const CUSTOMER_ORDER_ACTIONS = new Set(['createBooking', 'createInquiry', 'cance
 const MANAGEMENT_ORDER_ACTIONS = new Set(['adminUpdate', 'adminRecordRefund', 'adminBlock', 'adminUnblock']);
 const AUDIT_COLLECTION = 'shop_management_audit';
 function error(code, message, status = 400) { const value = new Error(message); value.code = code; value.status = status; return value; }
+// 后台客户标签：最多 5 个、每个不超过 8 个字，重复的自动忽略。
+function customerTags(value) {
+  const list = Array.isArray(value) ? value : String(value || '').split(/[,，\s]+/);
+  const seen = new Set(), result = [];
+  for (const raw of list) {
+    const tag = typeof raw === 'string' ? raw.trim() : '';
+    if (!tag) continue;
+    if (tag.length > 8) D.fail('INVALID_TAG', '标签请控制在 8 个字以内');
+    if (seen.has(tag)) continue;
+    seen.add(tag); result.push(tag);
+    if (result.length > 5) D.fail('INVALID_TAG', '每位客户最多 5 个标签');
+  }
+  return result;
+}
 // 打包成独立可执行文件后，程序目录只读，数据需要放到可写位置；开发时仍读写 management/data。
 function isPackaged() {
   if (process.pkg) return true;
@@ -161,6 +175,7 @@ async function createManagementServer(options = {}) {
     '/staff.js': ['staff.js', 'application/javascript; charset=utf-8'], '/staff.css': ['staff.css', 'text/css; charset=utf-8'],
     '/inventory.js': ['inventory.js', 'application/javascript; charset=utf-8'], '/inventory.css': ['inventory.css', 'text/css; charset=utf-8'],
     '/appointments.js': ['appointments.js', 'application/javascript; charset=utf-8'], '/appointments.css': ['appointments.css', 'text/css; charset=utf-8'],
+    '/customers.css': ['customers.css', 'text/css; charset=utf-8'],
     ...(mode === 'demo' ? { '/customer': ['customer.html', 'text/html; charset=utf-8'], '/customer.js': ['customer.js', 'application/javascript; charset=utf-8'] } : {}) });
   const staticDir = options.staticDir || __dirname;
   let origin = configuredOrigin, closed = false;
@@ -260,7 +275,9 @@ async function createManagementServer(options = {}) {
     }
     const existing = await adapter.get('shop_customers', id) || {};
     const timestamp = new Date(now()).toISOString();
-    const customer = { id, loginType: type, name, phone, openid: type === 'wechat' ? id : '', createdAt: existing.createdAt || timestamp, lastLoginAt: timestamp, loginCount: (Number(existing.loginCount) || 0) + 1 };
+    const customer = { id, loginType: type, name: existing.name || name, phone: existing.phone || phone, openid: type === 'wechat' ? id : '',
+      createdAt: existing.createdAt || timestamp, lastLoginAt: timestamp, loginCount: (Number(existing.loginCount) || 0) + 1,
+      ...(existing.note ? { note: existing.note } : {}), ...(existing.tags && existing.tags.length ? { tags: existing.tags } : {}) };
     await adapter.set('shop_customers', id, customer);
     broadcast('customers', { action: 'login', id, loginType: type });
     return customer;
@@ -311,6 +328,18 @@ async function createManagementServer(options = {}) {
       return { ok: true, data: { order: D.publicOrder(order, new Date(now())) } };
     }
     if (action === 'adminCustomers') return { ok: true, data: { customers: await adapter.listCustomers(200) } };
+    if (action === 'customerAnnotate') {
+      // 只写后台自己的标签与备注，前端登录带来的昵称、手机号、登录时间保持不动。
+      const customerId = D.text(payload.id, '客户编号', 1, 80);
+      const existing = await adapter.get('shop_customers', customerId);
+      if (!existing) D.fail('CUSTOMER_NOT_FOUND', '这位客户不在注册名单中');
+      const note = D.text(payload.note === undefined ? '' : payload.note, '备注', 0, 80);
+      const tags = customerTags(payload.tags === undefined ? [] : payload.tags);
+      const customer = { ...existing, note, tags, annotatedAt: new Date(now()).toISOString(), annotatedBy: user.name };
+      await adapter.set('shop_customers', customerId, customer);
+      broadcast('customers', { action: 'annotate', id: customerId });
+      return { ok: true, data: { customer } };
+    }
     if (action === 'adminSeatDay') return { ok: true, data: await seatDay(adapter, payload, now) };
     if (EQUIPMENT_ACTIONS.includes(action)) return { ok: true, data: await equipment(action, payload, publicUser(user)) };
     if (STAFF_ACTIONS.has(action)) return { ok: true, data: await staff(action, payload, publicUser(user)) };
