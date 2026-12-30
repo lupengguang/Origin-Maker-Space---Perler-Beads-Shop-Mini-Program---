@@ -1,4 +1,4 @@
-﻿.group{margin-top:26rpx}
+.group{margin-top:26rpx}
 .group-head{display:flex;align-items:baseline;gap:12rpx;margin-bottom:14rpx}
 .group-title{font-size:28rpx;font-weight:650;color:#31493c}
 .group-note{font-size:21rpx;color:#9aa693}
