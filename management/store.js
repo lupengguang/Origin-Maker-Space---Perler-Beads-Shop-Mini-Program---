@@ -124,6 +124,9 @@ async function fileAdapter(file, { now = new Date() } = {}) {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(D.clone);
     },
     async listBlocks(limit = 100) { return Object.values(data[C.blocks] || {}).filter(block => block.status === 'active').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map(D.clone); },
+    async listCustomers(limit = 200) {
+      return Object.values(data.shop_customers || {}).sort((a, b) => String(b.lastLoginAt || '').localeCompare(String(a.lastLoginAt || ''))).slice(0, limit).map(D.clone);
+    },
     async listPendingPayments(limit = 100) {
       return Object.values(data[C.orders] || {}).filter(order => order.paymentIntent === true && order.paidCents === 0 && order.paymentClosed === false)
         .sort((a, b) => a.paymentAttemptedAt.localeCompare(b.paymentAttemptedAt)).slice(0, limit).map(D.clone);
@@ -158,6 +161,7 @@ function cloudbaseAdapter(db) {
   return { ...reader(db), transaction: fn => db.runTransaction(tx => fn(reader(tx)), 5),
     listOrders: (ownerOpenid, limit = 100) => list(C.orders, ownerOpenid ? { ownerOpenid } : null, 'createdAt', 'desc', limit),
     listBlocks: (limit = 100) => list(C.blocks, { status: 'active' }, 'createdAt', 'desc', limit),
+    listCustomers: (limit = 200) => list('shop_customers', null, 'lastLoginAt', 'desc', limit),
     listPendingPayments: (limit = 100) => list(C.orders, { paymentIntent: true, paidCents: 0, paymentClosed: false }, 'paymentAttemptedAt', 'asc', limit),
     async close() {} };
 }

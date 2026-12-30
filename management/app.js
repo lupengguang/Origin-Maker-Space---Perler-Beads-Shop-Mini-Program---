@@ -20,7 +20,8 @@
     seats: ['座位排期', '按日期查看全店余位，管理线下预约与人工占位。'],
     equipment: ['设备排期', '按物理设备核对任务、工艺和操作员。'],
     staff: ['排班表', '按周安排同事的班次，查看每天在店的人。'],
-    inventory: ['物料库存', '记录物料出入库，库存低于安全线时提醒补货。']
+    inventory: ['物料库存', '记录物料出入库，库存低于安全线时提醒补货。'],
+    customers: ['注册客户', '顾客用微信或手机号登录后自动建立档案，登录即同步。']
   };
   const state = { user: null, mode: '', view: 'overview', bootstrap: null, orders: [], blocks: [], slots: [], seatDate: '', selectedOrder: null, detailVersion: 0, generation: 0, seatVersion: 0, orderVersion: 0, pending: new Set(), loadedAt: null, csrfToken: '' };
 
@@ -98,6 +99,11 @@
     liveSource.addEventListener('orders', () => {
       if (!state.user || document.visibilityState !== 'visible' || state.pending.size) return;
       loadData().then(() => { if (state.user) $('last-updated').textContent = '实时同步于 ' + timeLabel(Date.now(), true) + '（北京）'; });
+    });
+    liveSource.addEventListener('customers', () => {
+      if (!state.user || document.visibilityState !== 'visible') return;
+      if (state.view === 'customers') loadCustomers();
+      else if ($('nav-customer-count')) call('adminCustomers').then(data => { if (state.user) $('nav-customer-count').textContent = String((data.customers || []).length); }).catch(() => {});
     });
   }
 
@@ -211,6 +217,7 @@
     if (name === 'appointments') renderAppointments();
     if (changed || updateHash === false) window.AdminMotion.enterView(name);
     if (name === 'seats') refreshSeats({ includeList: true });
+    if (name === 'customers') loadCustomers();
     if (name === 'equipment') mountEquipment();
     if (name === 'staff') mountStaff();
     if (name === 'inventory') mountInventory();
@@ -538,6 +545,33 @@
   tick(); setInterval(tick, 60000);
   setInterval(() => { if (state.user && state.view === 'seats' && !state.pending.size && document.visibilityState === 'visible' && !$('order-dialog').open) refreshSeats({ includeList: true, silent: true }); }, 30000);
   window.addEventListener('hashchange', () => { const next = location.hash.slice(1) || 'overview'; if (VIEW_INFO[next] && next !== state.view) setView(next, false); });
+  async function loadCustomers() {
+    if (!state.user) return;
+    try {
+      const data = await call('adminCustomers');
+      state.customers = data.customers || [];
+      renderCustomers();
+      if ($('nav-customer-count')) $('nav-customer-count').textContent = String(state.customers.length);
+      if ($('customers-count')) $('customers-count').textContent = String(state.customers.length);
+      if ($('customers-range')) $('customers-range').textContent = state.customers.length ? '最近 ' + state.customers.length + ' 位' : '暂无注册客户';
+    } catch (error) { showError(error); }
+  }
+  function renderCustomers() {
+    const root = $('customers-list'); if (!root) return;
+    root.replaceChildren();
+    (state.customers || []).forEach(item => {
+      const row = element('div', '', 'customer-item');
+      const main = element('div');
+      main.append(
+        element('strong', item.name || '未命名顾客'),
+        element('p', (item.phone || '未填手机号') + ' · ' + (item.loginType === 'phone' ? '手机号登录' : '微信登录'), 'cell-sub'),
+        element('p', '注册 ' + timeLabel(item.createdAt, true) + (item.lastLoginAt ? ' · 最近登录 ' + timeLabel(item.lastLoginAt, true) : ''), 'cell-sub')
+      );
+      row.append(main); root.append(row);
+    });
+    if (!(state.customers || []).length) root.append(empty('还没有顾客登录记录。'));
+  }
+
   window.Management = { call, refresh, navigate: setView };
   session();
 })();

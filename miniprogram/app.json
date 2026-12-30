@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/home/index", "pages/booking/index", "pages/products/index", "pages/payment/index", "pages/payment-result/index", "pages/orders/index", "pages/inquiry/index", "pages/order-detail/index", "pages/admin/index", "pages/terms/index", "pages/me/index", "pages/works/index", "pages/membership/index", "pages/work-photo/index", "pages/work-card/index"],
+  "pages": ["pages/home/index", "pages/booking/index", "pages/products/index", "pages/login/index", "pages/payment/index", "pages/payment-result/index", "pages/orders/index", "pages/inquiry/index", "pages/order-detail/index", "pages/admin/index", "pages/terms/index", "pages/me/index", "pages/works/index", "pages/membership/index", "pages/work-photo/index", "pages/work-card/index"],
   "window": {"navigationBarTitleText": "原点创客空间", "navigationBarBackgroundColor": "#F7F5EF", "navigationBarTextStyle": "black", "backgroundColor": "#F7F5EF", "backgroundTextStyle": "dark"},
   "tabBar": {"color": "#858B83", "selectedColor": "#243C36", "backgroundColor": "#FFFEFA", "borderStyle": "white", "list": [{"pagePath": "pages/home/index", "text": "造物间"}, {"pagePath": "pages/booking/index", "text": "约个体验"}, {"pagePath": "pages/orders/index", "text": "订单"}, {"pagePath": "pages/me/index", "text": "我的"}]},
   "sitemapLocation": "sitemap.json",

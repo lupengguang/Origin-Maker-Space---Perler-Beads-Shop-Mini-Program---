@@ -2,10 +2,26 @@ const api = require('../../utils/api');
 const { message } = require('../../utils/format');
 const { centerView } = require('../../utils/maker-ui');
 const { matchesStatus } = require('../../utils/order-status');
+const customer = require('../../utils/customer');
 
 Page({
-  data: { isDemo: api.isDemo, loading: true, busy: false, error: '', orderError: '', center: { nickname: '', joinedAt: '', works: [], favorites: [], workViews: [] }, recentWorks: [], nicknameEditing: false, nicknameDraft: '', avatarLetter: '原', isAdmin: false, orderCounts: { pay: '—', active: '—', complete: '—', all: '—' } },
-  onShow() { this.load(); },
+  data: { isDemo: api.isDemo, loading: true, busy: false, error: '', orderError: '', customer: null, center: { nickname: '', joinedAt: '', works: [], favorites: [], workViews: [] }, recentWorks: [], nicknameEditing: false, nicknameDraft: '', avatarLetter: '原', isAdmin: false, orderCounts: { pay: '—', active: '—', complete: '—', all: '—' } },
+  onShow() { this.applyCustomer(); this.load(); },
+  applyCustomer() {
+    const saved = customer.read();
+    this.setData({ customer: saved ? Object.assign({}, saved, { loginLabel: customer.label(saved) }) : null });
+  },
+  wechatLogin() { wx.navigateTo({ url: '/pages/login/index?mode=wechat' }); },
+  phoneLogin() { wx.navigateTo({ url: '/pages/login/index?mode=phone' }); },
+  logout() {
+    wx.showModal({ title: '退出登录？', content: '退出后本机不再保存登录信息，下次可重新登录。', success: result => {
+      if (!result.confirm) return;
+      customer.clear();
+      getApp().globalData.customer = null;
+      this.setData({ customer: null });
+      wx.showToast({ title: '已退出登录', icon: 'none' });
+    } });
+  },
   async load() {
     this.setData({ loading: true, error: '', orderError: '' });
     const results = await Promise.allSettled([api.call('makerCenter'), api.call('listOrders'), api.call('profile')]);

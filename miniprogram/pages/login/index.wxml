@@ -1,0 +1,24 @@
+<view class="page login-page">
+  <view wx:if="{{isDemo}}" class="demo-strip"><view class="demo-dot"></view><text>演示登录 · 不会发送真实短信，验证码固定 123456</text></view>
+  <view class="eyebrow">WELCOME TO ORIGIN</view>
+  <view class="h1">先登录，再开始造物。</view>
+  <view class="muted body">登录后可同步订单与客户信息，门店能更快联系你。</view>
+  <view class="mode-switch">
+    <view hover-class="tap-press" hover-start-time="0" hover-stay-time="120" class="mode-tab {{mode === 'wechat' ? 'active' : ''}}" data-mode="wechat" bindtap="switchMode">微信登录</view>
+    <view hover-class="tap-press" hover-start-time="0" hover-stay-time="120" class="mode-tab {{mode === 'phone' ? 'active' : ''}}" data-mode="phone" bindtap="switchMode">手机号登录 / 注册</view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{mode === 'wechat'}}" class="card login-card">
+    <view class="wechat-badge"><text class="wechat-icon">微</text><view class="grow"><view class="h3">微信一键登录</view><view class="small muted">{{isDemo ? '演示环境会生成一个本机模拟微信身份' : '使用微信授权快速进入'}}</view></view></view>
+    <view class="field"><text class="field-label">称呼（可选）</text><view class="field-box"><input placeholder="门店怎么称呼你" maxlength="20" value="{{name}}" bindinput="inputName" /></view></view>
+    <button class="primary login-submit" loading="{{busy}}" disabled="{{busy}}" bindtap="wechatLogin">微信登录</button>
+  </view>
+  <view wx:else class="card login-card">
+    <view class="field"><text class="field-label">手机号码<text class="required">*</text></text><view class="field-box"><input type="number" placeholder="11 位手机号" maxlength="11" value="{{phone}}" bindinput="inputPhone" /></view></view>
+    <view class="field"><text class="field-label">验证码<text class="required">*</text></text><view class="code-row"><view class="field-box grow"><input type="number" placeholder="6 位验证码" maxlength="6" value="{{code}}" bindinput="inputCode" /></view><button class="secondary code-button" disabled="{{sending || countdown > 0}}" bindtap="sendCode">{{countdown > 0 ? countdown + 's 后重发' : sending ? '发送中…' : '获取验证码'}}</button></view></view>
+    <view class="field"><text class="field-label">称呼（可选）</text><view class="field-box"><input placeholder="门店怎么称呼你" maxlength="20" value="{{name}}" bindinput="inputName" /></view></view>
+    <button class="primary login-submit" loading="{{busy}}" disabled="{{busy}}" bindtap="phoneLogin">登录 / 注册</button>
+    <view class="field-hint">首次使用的手机号会自动注册为门店客户。</view>
+  </view>
+  <view class="login-terms">登录即表示同意 <text class="link" bindtap="terms">预约须知与隐私说明</text></view>
+</view>

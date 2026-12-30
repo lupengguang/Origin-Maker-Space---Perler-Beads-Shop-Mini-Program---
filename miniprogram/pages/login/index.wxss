@@ -1,0 +1,12 @@
+.login-page{padding-top:36rpx}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:10rpx;padding:8rpx;margin:28rpx 0 22rpx;border-radius:999rpx;background:#eceee4;border:1rpx solid #e2e6d8}
+.mode-tab{padding:18rpx 10rpx;text-align:center;font-size:24rpx;font-weight:600;color:#7f8c78;border-radius:999rpx;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+.mode-tab.active{background:#fffefa;color:#2d4a3c;box-shadow:0 8rpx 18rpx #263e351a}
+.login-card{margin-top:6rpx}
+.wechat-badge{display:flex;align-items:center;gap:16rpx;padding-bottom:8rpx}
+.wechat-icon{width:64rpx;height:64rpx;border-radius:18rpx;background:#e6f2e9;color:#3f7a4b;display:flex;align-items:center;justify-content:center;font-size:28rpx;font-weight:700}
+.code-row{display:flex;align-items:center;gap:12rpx}
+.code-row .field-box{flex:1}
+.code-button{min-width:200rpx;padding:20rpx 16rpx;font-size:23rpx}
+.login-submit{margin-top:26rpx;width:100%}
+.login-terms{text-align:center;font-size:21rpx;color:#98a390;margin-top:26rpx}

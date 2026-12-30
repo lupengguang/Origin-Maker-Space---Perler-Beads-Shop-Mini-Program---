@@ -1,6 +1,6 @@
 // 本机联调：订单优先写入门店后台（127.0.0.1:4318），后台不可达时由调用方回退本机演示。
 const BASE = 'http://127.0.0.1:4318';
-const SUPPORTED = ['createBooking', 'listOrders', 'getOrder', 'cancelOrder', 'simulatePayment'];
+const SUPPORTED = ['createBooking', 'listOrders', 'getOrder', 'cancelOrder', 'simulatePayment', 'customerLogin'];
 let status = 'unknown';
 let checkedAt = 0;
 let probing = null;
@@ -57,6 +57,10 @@ async function call(action, payload) {
   if (action === 'cancelOrder') { const body = await http('POST', '/api/preview/cancel', { id: payload.id }); return { order: body.order }; }
   if (action === 'getOrder') { const body = await http('GET', '/api/preview/order?id=' + encodeURIComponent(payload.id)); return { order: body.order }; }
   if (action === 'listOrders') { const body = await http('GET', '/api/preview/orders'); return { orders: body.orders || [] }; }
+  if (action === 'customerLogin') {
+    const body = await http('POST', '/api/preview/login', { loginType: payload.loginType, phone: payload.phone, code: payload.code, openid: payload.openid, name: payload.name });
+    return { customer: body.customer };
+  }
   throw failure('SYNC_UNSUPPORTED', '后台暂不支持此操作');
 }
 

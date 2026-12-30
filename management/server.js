@@ -19,9 +19,9 @@ const scrypt = promisify(crypto.scrypt);
 const SESSION_COOKIE = 'yuandian_management';
 const GUEST_COOKIE = 'yuandian_demo_guest';
 const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
-const ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'adminUpdate', 'adminBlock', 'adminUnblock', 'adminRecordRefund', ...EQUIPMENT_ACTIONS, ...STAFF_ACTIONS, ...INVENTORY_ACTIONS]);
+const ACTIONS = new Set(['adminList', 'adminFindOrder', 'adminCustomers', 'bootstrap', 'availability', 'adminSeatDay', 'adminUpdate', 'adminBlock', 'adminUnblock', 'adminRecordRefund', ...EQUIPMENT_ACTIONS, ...STAFF_ACTIONS, ...INVENTORY_ACTIONS]);
 const CUSTOMER_ACTIONS = new Set(['bootstrap', 'createInquiry', 'createBooking', 'listOrders', 'getOrder', 'cancelOrder', 'availability']);
-const READ_ACTIONS = new Set(['adminList', 'adminFindOrder', 'bootstrap', 'availability', 'adminSeatDay', 'equipmentDay', 'staffWeek', 'materialList']);
+const READ_ACTIONS = new Set(['adminList', 'adminFindOrder', 'adminCustomers', 'bootstrap', 'availability', 'adminSeatDay', 'equipmentDay', 'staffWeek', 'materialList']);
 // 顾客侧提交或取消预约时，服务端主动推送，工作台实时刷新。
 const CUSTOMER_ORDER_ACTIONS = new Set(['createBooking', 'createInquiry', 'cancelOrder']);
 // 后台改动订单后同样推送，多个同事窗口保持一致。
@@ -243,6 +243,29 @@ async function createManagementServer(options = {}) {
     broadcast('orders', { action: 'created', id: order.id, status: order.status });
     return previewOrder(order);
   }
+  async function loginPreviewCustomer(input) {
+    const type = input.loginType === 'wechat' ? 'wechat' : 'phone';
+    let id, name = typeof input.name === 'string' ? input.name.trim().slice(0, 20) : '', phone = '';
+    if (type === 'phone') {
+      phone = typeof input.phone === 'string' ? input.phone : '';
+      if (!/^1\d{10}$/.test(phone)) throw error('INVALID_PHONE', '请填写 11 位手机号', 400);
+      if (String(input.code || '') !== '123456') throw error('INVALID_CODE', '验证码不正确，演示验证码为 123456', 400);
+      id = 'phone_' + phone;
+      if (!name) name = '顾客' + phone.slice(-4);
+    } else {
+      const openid = typeof input.openid === 'string' ? input.openid : '';
+      if (!/^wx_demo_[a-z0-9]{4,12}$/.test(openid)) throw error('INVALID_OPENID', '微信身份无效', 400);
+      id = openid;
+      if (!name) name = '微信用户';
+    }
+    const existing = await adapter.get('shop_customers', id) || {};
+    const timestamp = new Date(now()).toISOString();
+    const customer = { id, loginType: type, name, phone, openid: type === 'wechat' ? id : '', createdAt: existing.createdAt || timestamp, lastLoginAt: timestamp, loginCount: (Number(existing.loginCount) || 0) + 1 };
+    await adapter.set('shop_customers', id, customer);
+    broadcast('customers', { action: 'login', id, loginType: type });
+    return customer;
+  }
+
   async function payPreviewOrder(id) {
     const order = await adapter.get(C.orders, D.text(id, '订单号', 1, 80));
     if (!order || order.ownerOpenid !== PREVIEW_OWNER) throw error('ORDER_NOT_FOUND', '未找到这笔订单', 404);
@@ -287,6 +310,7 @@ async function createManagementServer(options = {}) {
       if (!order) D.fail('ORDER_NOT_FOUND', '未找到该订单，请核对完整订单号');
       return { ok: true, data: { order: D.publicOrder(order, new Date(now())) } };
     }
+    if (action === 'adminCustomers') return { ok: true, data: { customers: await adapter.listCustomers(200) } };
     if (action === 'adminSeatDay') return { ok: true, data: await seatDay(adapter, payload, now) };
     if (EQUIPMENT_ACTIONS.includes(action)) return { ok: true, data: await equipment(action, payload, publicUser(user)) };
     if (STAFF_ACTIONS.has(action)) return { ok: true, data: await staff(action, payload, publicUser(user)) };
@@ -338,13 +362,14 @@ async function createManagementServer(options = {}) {
         if (pathname === '/customer') await guest(request, response, true);
         response.statusCode = 200; response.setHeader('Content-Type', type); return response.end(body);
       }
-      if (request.method !== 'POST' || !['/api/login', '/api/demo-login', '/api/logout', '/api/action', '/api/customer', '/api/preview/order', '/api/preview/pay', '/api/preview/cancel'].includes(pathname)) throw error('NOT_FOUND', '页面或接口不存在', 404);
+      if (request.method !== 'POST' || !['/api/login', '/api/demo-login', '/api/logout', '/api/action', '/api/customer', '/api/preview/order', '/api/preview/pay', '/api/preview/cancel', '/api/preview/login'].includes(pathname)) throw error('NOT_FOUND', '页面或接口不存在', 404);
       if (pathname === '/api/customer' && mode !== 'demo') throw error('NOT_FOUND', '页面或接口不存在', 404);
       if (pathname === '/api/demo-login' && mode !== 'demo') throw error('NOT_FOUND', '页面或接口不存在', 404);
       if (pathname.startsWith('/api/preview/')) {
         requirePreview(request);
         actionLimit('preview:' + (request.socket.remoteAddress || 'unknown'));
         const previewInput = await readJson(request);
+        if (pathname === '/api/preview/login') return send(response, 200, { ok: true, customer: await loginPreviewCustomer(previewInput) });
         if (pathname === '/api/preview/order') return send(response, 200, { ok: true, order: await createPreviewOrder(previewInput) });
         if (pathname === '/api/preview/pay') return send(response, 200, { ok: true, order: await payPreviewOrder(previewInput.id) });
         return send(response, 200, { ok: true, order: await cancelPreviewOrder(previewInput.id) });

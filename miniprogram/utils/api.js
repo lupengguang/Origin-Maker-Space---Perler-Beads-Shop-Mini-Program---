@@ -64,6 +64,28 @@ function demo(action, payload) {
   data.orders.forEach(order => { if (order.status === 'pending_payment' && order.expiresAt && new Date(order.expiresAt).getTime() <= Date.now()) order.status = 'expired'; });
   save(data);
   if (action === 'bootstrap') return { store: STORE, services: SERVICES, products: clone(PRODUCTS) };
+  if (action === 'sendLoginCode') {
+    if (!/^1\d{10}$/.test(payload.phone || '')) fail('INVALID_PHONE', '请填写 11 位手机号');
+    return { sent: true, demoCode: '123456' };
+  }
+  if (action === 'customerLogin') {
+    const type = payload.loginType === 'wechat' ? 'wechat' : 'phone';
+    let id, name, phone = '';
+    if (type === 'phone') {
+      if (!/^1\d{10}$/.test(payload.phone || '')) fail('INVALID_PHONE', '请填写 11 位手机号');
+      if (String(payload.code || '') !== '123456') fail('INVALID_CODE', '验证码不正确，演示验证码为 123456');
+      id = 'phone_' + payload.phone; phone = payload.phone; name = payload.name || '顾客' + payload.phone.slice(-4);
+    } else {
+      if (!/^wx_demo_[a-z0-9]{4,12}$/.test(payload.openid || '')) fail('INVALID_OPENID', '微信身份无效');
+      id = payload.openid; name = payload.name || '微信用户';
+    }
+    data.customers = data.customers && typeof data.customers === 'object' && !Array.isArray(data.customers) ? data.customers : {};
+    const existing = data.customers[id] || {};
+    const now = new Date().toISOString();
+    const profile = { id, loginType: type, name, phone, openid: type === 'wechat' ? payload.openid : '', createdAt: existing.createdAt || now, lastLoginAt: now, loginCount: (Number(existing.loginCount) || 0) + 1 };
+    data.customers[id] = profile; save(data);
+    return { customer: clone(profile) };
+  }
   if (action === 'profile') return { openid: 'demo-local-only', isAdmin: true, isDemo: true };
   if (action === 'availability') return { slots: slotsFor(data, payload) };
   if (action === 'listOrders') return { orders: clone(data.orders).reverse() };
