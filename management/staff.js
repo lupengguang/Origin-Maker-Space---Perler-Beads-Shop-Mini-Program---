@@ -21,7 +21,7 @@ const WorkshopStaff = (() => {
 
   async function mount(root, { call, user }) {
     root.replaceChildren();
-    let data = null, start = mondayOf(dateCN(Date.now())), plan = {}, people = [], shifts = [], dirty = false, saving = false;
+    let data = null, start = mondayOf(dateCN(Date.now())), plan = {}, people = [], shifts = [], dirty = false, saving = false, totalCells = [];
 
     const range = node('strong', '—', 'st-range');
     const previous = button('上一周'), next = button('下一周'), current = button('本周'), refresh = button('刷新');
@@ -63,8 +63,17 @@ const WorkshopStaff = (() => {
       dirtyNote.textContent = '有未保存的改动';
       dirtyNote.classList.add('is-dirty');
     }
+    function paintTotals() {
+      if (!data) return;
+      for (const entry of totalCells) {
+        const working = people.filter(person => { const value = shiftOf(entry.date, person.key); return value && value !== 'rest'; }).length;
+        const resting = people.filter(person => shiftOf(entry.date, person.key) === 'rest').length;
+        entry.cell.textContent = String(working) + (resting ? ' / 休 ' + resting : '');
+      }
+    }
     function paintGrid() {
       grid.replaceChildren();
+      totalCells = [];
       if (!data) return;
       const head = node('thead'), headRow = node('tr');
       const corner = node('th', '人员', 'st-corner'); corner.scope = 'col'; headRow.append(corner);
@@ -101,6 +110,7 @@ const WorkshopStaff = (() => {
             pick.textContent = latest ? latest.short : '—';
             pick.className = 'st-pick ' + (latest ? 'st-' + latest.id : 'st-none');
             pick.setAttribute('aria-label', person.name + ' ' + day.date + ' ' + (latest ? latest.name : '未排班') + '，点击切换');
+            paintTotals();
             markDirty();
           });
           cell.append(pick); row.append(cell);
@@ -111,12 +121,13 @@ const WorkshopStaff = (() => {
       const totalLabel = node('td', '当班人数');
       total.append(totalLabel);
       for (const day of data.days) {
-        const working = people.filter(person => { const value = shiftOf(day.date, person.key); return value && value !== 'rest'; }).length;
-        const resting = people.filter(person => shiftOf(day.date, person.key) === 'rest').length;
-        total.append(node('td', String(working) + (resting ? ' / 休 ' + resting : '')));
+        const cell = node('td', '0');
+        totalCells.push({ date: day.date, cell });
+        total.append(cell);
       }
       body.append(total);
       grid.append(body);
+      paintTotals();
     }
     function paintRoster() {
       const custom = people.filter(person => person.custom);

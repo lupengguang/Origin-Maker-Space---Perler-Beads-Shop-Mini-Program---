@@ -5,12 +5,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
-const { createManagementServer } = require('./server');
+const { createManagementServer, hashPassword } = require('./server');
 
-async function setup(t) {
+async function setup(t, options = {}) {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'yuandian-ops-test-'));
   const dataFile = path.join(folder, 'store.json');
-  const app = await createManagementServer({ mode: 'demo', dataFile, env: {} });
+  const app = await createManagementServer({ mode: 'demo', dataFile, env: {}, ...options });
   const address = await app.listen(0);
   t.after(async () => { await app.close(); await fs.rm(folder, { recursive: true, force: true }); });
   const jar = new Map();
@@ -110,4 +110,35 @@ test('staff and inventory actions require a signed-in account', async t => {
     const response = await fetch(address.origin + '/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: address.origin }, body: JSON.stringify({ action, payload: {} }) });
     assert.equal(response.status, 401, action);
   }
+});
+
+test('accounts flagged schedule:false can log in but stay out of the roster', async t => {
+  const passwordHash = await hashPassword('123456');
+  const f = await setup(t, { users: [
+    { username: '顾晟羽', name: '顾晟羽', role: 'owner', passwordHash },
+    { username: '王宇欣', name: '王宇欣', role: 'staff', passwordHash },
+    { username: '森钰科技', name: '森钰科技', role: 'owner', schedule: false, passwordHash }
+  ] });
+  const login = await f.request('/api/login', { username: '森钰科技', password: '123456' });
+  assert.equal(login.status, 200);
+  const week = ok(await f.action('staffWeek', {}));
+  assert.deepEqual(week.people.map(person => person.name).sort(), ['王宇欣', '顾晟羽'].sort());
+  assert.equal(week.people.find(person => person.name === '顾晟羽').role, '店主');
+  assert.equal(week.people.find(person => person.name === '王宇欣').role, '店员');
+});
+
+test('saving a roster week works with Chinese account keys', async t => {
+  const passwordHash = await hashPassword('123456');
+  const f = await setup(t, { users: [
+    { username: '顾晟羽', name: '顾晟羽', role: 'owner', passwordHash },
+    { username: '王宇欣', name: '王宇欣', role: 'staff', passwordHash }
+  ] });
+  await f.request('/api/login', { username: '顾晟羽', password: '123456' });
+  const saved = ok(await f.action('staffSaveWeek', { start: '2026-12-28', days: [
+    { date: '2026-12-28', entries: [{ key: 'user:顾晟羽', name: '顾晟羽', shift: 'morning' }, { key: 'user:王宇欣', name: '王宇欣', shift: 'rest' }] }
+  ] }));
+  assert.equal(saved.plan['2026-12-28']['user:顾晟羽'], 'morning');
+  assert.equal(saved.plan['2026-12-28']['user:王宇欣'], 'rest');
+  const reread = ok(await f.action('staffWeek', { start: '2026-12-30' }));
+  assert.equal(reread.plan['2026-12-28']['user:顾晟羽'], 'morning');
 });

@@ -69,7 +69,7 @@ function usersFromConfig(value, mode) {
     if (!item || typeof item.username !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N}_.-]{0,31}$/u.test(item.username) || names.has(item.username) ||
       !['owner', 'staff'].includes(item.role) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 40 || /[\u0000-\u001f]/.test(item.name)) throw error('AUTH_CONFIG_INVALID', '服务端账号名称、角色或重复账号配置不正确', 500);
     names.add(item.username);
-    return { username: item.username, name: item.name.trim(), role: item.role, passwordHash: item.passwordHash, hash: parseHash(item.passwordHash) };
+    return { username: item.username, name: item.name.trim(), role: item.role, passwordHash: item.passwordHash, hash: parseHash(item.passwordHash), schedule: item.schedule !== false };
   });
 }
 // 账号可以写在数据目录的 users.json 里，双击 exe 启动时无需再设环境变量。
@@ -131,7 +131,8 @@ async function createManagementServer(options = {}) {
   if (!['demo', 'cloud'].includes(mode)) throw error('CONFIG_ERROR', 'MANAGEMENT_MODE 只能为 demo 或 cloud', 500);
   const dataFile = options.dataFile || env.MANAGEMENT_DATA_FILE || defaultDataFile();
   const users = usersFromConfig(options.users === undefined ? usersFromFile(env, dataFile) : options.users, mode);
-  const demoUsers = ['owner', 'staff'].map(role => ({ username: 'demo-' + role, name: role === 'owner' ? '演示店主' : '演示店员', role }));
+  // 门店目前只有店主与店员两个人；演示身份同名，便于一键进入后与账号共用同一套排班。
+  const demoUsers = ['owner', 'staff'].map(role => ({ username: 'demo-' + role, name: role === 'owner' ? '顾晟羽' : '王宇欣', role }));
   const now = options.now || Date.now;
   const configuredOrigin = options.origin || env.MANAGEMENT_ORIGIN || '';
   if (configuredOrigin && (!/^https?:\/\//.test(configuredOrigin) || new URL(configuredOrigin).origin !== configuredOrigin)) throw error('CONFIG_ERROR', 'MANAGEMENT_ORIGIN 须为不带路径的 http(s) 源地址', 500);
@@ -142,7 +143,7 @@ async function createManagementServer(options = {}) {
   const adapter = options.adapter || await createStore({ mode, env, dataFile, cloudSdk: options.cloudSdk, now: new Date(now()) });
   const service = createShopService({ adapter, adminOpenids: [...users, ...demoUsers].map(userId), now: () => new Date(now()) });
   const equipment = options.equipmentHandler || createEquipmentService(adapter, now);
-  const staff = options.staffHandler || createStaffService(adapter, now, [...users, ...demoUsers]);
+  const staff = options.staffHandler || createStaffService(adapter, now, users.length ? users : demoUsers);
   const inventory = options.inventoryHandler || createInventoryService(adapter, now);
   const sessions = new Map();
   const loginLimit = limiter(options.loginLimit || 5, 15 * 60000, now);

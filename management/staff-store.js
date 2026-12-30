@@ -23,7 +23,8 @@ function weekDays(start) { return WEEKDAY_NAMES.map((_, index) => dateCN(dayStar
 function shiftById(id) { return SHIFTS.find(shift => shift.id === id) || null; }
 function personKey(value) {
   const key = typeof value === 'string' ? value.trim() : '';
-  if (!/^(user|staff):[\w.@:-]{1,80}$/.test(key)) D.fail('INVALID_INPUT', '人员标识不正确');
+  // 账号名可以是中文，标识只做前缀与长度校验。
+  if (!/^(user|staff):[\p{L}\p{N}_.:@-]{1,80}$/u.test(key)) D.fail('INVALID_INPUT', '人员标识不正确');
   return key;
 }
 function shiftName(value) {
@@ -32,7 +33,8 @@ function shiftName(value) {
   return shift.id;
 }
 function createStaffService(adapter, clock = Date.now, accounts = []) {
-  const fixed = accounts.filter(account => account && account.username).map(account => ({
+  // schedule: false 的账号可以登录后台，但不进入排班名单。
+  const fixed = accounts.filter(account => account && account.username && account.schedule !== false).map(account => ({
     key: 'user:' + account.username, name: account.name || account.username, role: account.role === 'owner' ? '店主' : '店员', custom: false
   }));
   async function people() {
