@@ -23,12 +23,14 @@ for (const file of fs.readdirSync(path.join(mini, 'utils')).filter(name => name.
 manifest.modules['/app.config.js'] = "module.exports = { mode: 'demo', cloudEnv: '' };";
 function json(value) { return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0')); }
 function script(source) { return source.replace(/<\/script/gi, '<\\/script'); }
-const inside = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+let inside = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
   + '<style>html,body{margin:0;padding:0;background:#f7f5ef}html{scrollbar-width:none}html::-webkit-scrollbar{display:none}body{overflow-x:hidden}'
   + read(path.join(target, 'runtime.css')) + '</style></head><body><div id="mini-root" class="mini-page"></div>'
   + '<script>' + script(read(path.join(target, 'runtime.js'))) + '</script><script>'
   + 'window.previewApp=window.MiniPreview.start(' + json(manifest) + ',{mount:document.getElementById("mini-root"),onRouteChange:function(info){parent.__onMiniRoute(info);}});'
   + '</script></body></html>';
+// GitHub Pages 站点在仓库子路径下，绝对路径 /assets/... 会指到域名根；预览内改为相对路径。
+inside = inside.split('"/assets/').join('"assets/').split("'/assets/").join("'assets/");
 let html = read(path.join(target, 'shell.html'));
 html = html.replace('/* SHELL_STYLE */', () => read(path.join(target, 'shell.css')))
   .replace('/* PREVIEW_DOCUMENT */', () => 'window.PREVIEW_DOCUMENT=' + json(inside) + ';')
